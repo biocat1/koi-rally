@@ -8,7 +8,7 @@ const hits=(g,n)=>{const end=g.ball.hits+n;for(let i=0;g.ball.hits<end&&i<1e6;i+
 const match=(g,to)=>{const n=+g.S.goal;for(let i=0;i<n;i++)point(g,to);assert.equal(g.mode,'over')};
 const pick=(g,name,value)=>g.el('tray').fire('input',{target:{type:'radio',name,value}});
 const kept=g=>JSON.parse(g.store['koi-rally-records']);
-const none={rally:0,wins:{easy:0,medium:0,hard:0},streak:0,best:0,gate:0};
+const none={rally:0,wins:{easy:0,medium:0,hard:0},streak:0,best:0,gate:0,at:0};
 
 test('records start empty, and are kept apart from the settings',()=>{
   const g=load(F);assert.deepEqual(g.REC,none);
@@ -130,7 +130,7 @@ test('a browser without a sound system can still play',()=>{
 });
 
 test('records made in another tab are picked up, not overwritten',()=>{
-  const g=start({records:{...none,rally:3}}),other={rally:40,wins:{easy:0,medium:0,hard:5},streak:5,best:5,gate:2};
+  const g=start({records:{...none,rally:3}}),other={rally:40,wins:{easy:0,medium:0,hard:5},streak:5,best:5,gate:2,at:2};
   const news=v=>{g.store['koi-rally-records']=v;g.win.fire('storage',{key:'koi-rally-records',newValue:v})};
   news(JSON.stringify(other));assert.equal(g.el('r-rally').textContent,40);g.pause();assert.deepEqual(kept(g),other);
   news('{oops');news(null);assert.deepEqual(g.REC,none);

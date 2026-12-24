@@ -180,3 +180,42 @@ test('the end of a match announces what it unlocked, once',()=>{
   g.begin();match(g,0);assert.doesNotMatch(g.el('recap').textContent,/Unlocked/);
   const h=start({level:'hard'},{records:{wins:{hard:3}}});match(h,0);assert.doesNotMatch(h.el('recap').textContent,/Unlocked/);
 });
+
+/* ---------- found in review ---------- */
+test('changing the lily pads or pressing Reset while the frog is there does not freeze the game',()=>{
+  for(const[from,to]of[['2','0'],['4','0'],['4','2'],['4','reset']])for(let seed=1;seed<=12;seed++){
+    const g=start({visitors:'on',pads:from},{seed});g.arrive('frog');run(g,1);g.pause();
+    to==='reset'?g.el('reset').onclick():pick(g,'pads',to);assert.doesNotThrow(()=>g.draw(),`${from} to ${to}, seed ${seed}`);
+    g.resume();g.step(dt);g.draw();
+  }
+});
+test('one bad frame cannot stop the game for good',()=>{
+  const g=start(),was=g.frames.n;g.ball.x=undefined;Object.defineProperty(g.ball,'rot',{get(){throw new Error('bad frame')},set(){}});
+  assert.throws(()=>g.frame(16));assert.equal(g.frames.n,was+1);
+});
+test('treats and visitors vanish as soon as they are switched off, even while paused',()=>{
+  const g=start({treats:'on',visitors:'on'});g.offer('calm');g.arrive('duck');g.pause();pick(g,'treats','off');assert.equal(g.treat,null);pick(g,'visitors','off');assert.equal(g.visitor,null);
+});
+test('after the Dragon Gate button, the main button has the focus, so Space plays',()=>{
+  const g=load(F);g.document.activeElement=g.el('gate');tap(g,'gate');assert.equal(g.document.activeElement,g.el('play'));
+  g.document.activeElement=g.el('gate');tap(g,'gate');assert.equal(g.document.activeElement,g.el('play'));
+});
+test('something just unlocked shows as unlocked at once',()=>{
+  const g=start({level:'hard'});pick(g,'koi0','goshiki');assert.equal(g.el('lock-koi0-goshiki').textContent,' (locked)');assert.notEqual(g.el('how-koi0').textContent,'');
+  g.begin();match(g,0);assert.equal(g.el('lock-koi0-goshiki').textContent,'');assert.equal(g.el('how-koi0').textContent,'');
+});
+test('a second climb keeps its place too',()=>{
+  const g=gate({records:{gate:5}});assert.equal(g.el('title').textContent,'Mochi');
+  for(let i=0;i<2;i++){tap(g,'play');match(g,0);tap(g,'play')}
+  tap(g,'gate');assert.equal(g.climb,null);tap(g,'gate');assert.equal(g.el('title').textContent,'Sora');assert.equal(kept(g).gate,5);
+  const h=gate({records:kept(g)});assert.equal(h.el('title').textContent,'Sora');
+});
+test('a saved place can never be further than the rivals beaten',()=>{
+  assert.equal(load(F,{records:{gate:1,at:4}}).REC.at,1);assert.equal(load(F,{records:{gate:5,at:9}}).REC.at,4);assert.equal(load(F,{records:{gate:3}}).REC.at,3);assert.equal(load(F,{records:{gate:5}}).REC.at,0);
+});
+test('a new rival is announced to screen readers',()=>{
+  const g=gate();assert.match(g.el('live').textContent,/^Mochi. Rival 1 of 5/);tap(g,'play');match(g,0);tap(g,'play');assert.match(g.el('live').textContent,/^Goma/);
+});
+test('what another tab unlocked is not announced here',()=>{
+  const g=start();g.win.fire('storage',{key:'koi-rally-records',newValue:JSON.stringify({gate:5,rally:40})});match(g,1);assert.doesNotMatch(g.el('recap').textContent,/Unlocked/);
+});

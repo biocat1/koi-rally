@@ -24,7 +24,7 @@ module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coar
     createBufferSource(){return node({playbackRate:param(),start(){audio.started.push(this.loop?'loop':'noise')},stop(){}})}};
   const window={claude:null,koiApp,AudioContext:noSound?undefined:function(){return audio}};
   const answers={'(prefers-reduced-motion:reduce)':()=>calm,'(max-width:560px)and(orientation:portrait)':()=>phone,'(pointer:coarse)':()=>coarse};
-  const queries=[],observers=[];
+  const queries=[],observers=[],frames={n:0};
   const matchMedia=media=>{
     const answer=answers[media.replace(/\s/g,'')]||(()=>false),listeners=[];
     const q={media,get matches(){return answer()},addEventListener(t,f){if(t==='change')listeners.push(f)}};
@@ -34,10 +34,10 @@ module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coar
   const store={};if(saved)store['koi-rally']=JSON.stringify(saved);if(records!==undefined)store['koi-rally-records']=typeof records==='string'?records:JSON.stringify(records);
   const localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=String(v)}};
   let src=fs.readFileSync(file,'utf8').match(/<script>([\s\S]*)<\/script>/)[1].trimEnd();
-  src=src.slice(0,-1)+`;globalThis.__T={get G(){return G},get extras(){return extras},get treat(){return treat},set treat(v){treat=v},offer,get visitor(){return visitor},arrive,setPond(){setPads();drift()},get climb(){return climb},clean,unlocked,mote,lenOf,RIVALS,flutter:typeof flutter==='undefined'?undefined:flutter,get motes(){return motes},flowSetNow:()=>stream.gain.now,get flowing(){return stream?stream.gain.value:0},get REC(){return typeof REC==='undefined'?undefined:REC},ball,fish,step,drift,serve,setPads,begin,resume,pause,get S(){return S},get mode(){return mode},get score(){return score},set score(v){score=v},get W(){return W},get tall(){return tall},get pads(){return pads},get time(){return time},glide:typeof glide==='undefined'?undefined:glide,get slide(){return slide},get ends(){return typeof ends==='undefined'?undefined:ends}}}`;
+  src=src.slice(0,-1)+`;globalThis.__T={draw,frame,get G(){return G},get extras(){return extras},get treat(){return treat},set treat(v){treat=v},offer,get visitor(){return visitor},arrive,setPond(){setPads();drift()},get climb(){return climb},clean,unlocked,mote,lenOf,RIVALS,flutter:typeof flutter==='undefined'?undefined:flutter,get motes(){return motes},flowSetNow:()=>stream.gain.now,get flowing(){return stream?stream.gain.value:0},get REC(){return typeof REC==='undefined'?undefined:REC},ball,fish,step,drift,serve,setPads,begin,resume,pause,get S(){return S},get mode(){return mode},get score(){return score},set score(v){score=v},get W(){return W},get tall(){return tall},get pads(){return pads},get time(){return time},glide:typeof glide==='undefined'?undefined:glide,get slide(){return slide},get ends(){return typeof ends==='undefined'?undefined:ends}}}`;
   new Function('document','window','navigator','localStorage','matchMedia','getComputedStyle','devicePixelRatio','ResizeObserver','requestAnimationFrame','addEventListener','DOMMatrix','scrollTo','history',src)
-   (document,window,vibrate?{vibrate}:{},localStorage,matchMedia,getComputedStyle,1,class{constructor(f){observers.push(f)}observe(){}},()=>0,win.addEventListener,class{},scrollTo,page.history);
-  const g=globalThis.__T;Object.assign(g,{store,audio,docs,el,win,window,body,page,document});
+   (document,window,vibrate?{vibrate}:{},localStorage,matchMedia,getComputedStyle,1,class{constructor(f){observers.push(f)}observe(){}},()=>{frames.n++;return 0},win.addEventListener,class{constructor(){return any()}},scrollTo,page.history);
+  const g=globalThis.__T;Object.assign(g,{frames,store,audio,docs,el,win,window,body,page,document});
   // Changes the screen the way a browser would: media queries report first, then size observers.
   g.resize=(to={})=>{
     const was=queries.map(({q})=>q.matches);

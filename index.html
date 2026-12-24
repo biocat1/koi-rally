@@ -204,7 +204,7 @@ const GROUPS={
 const RKEY='koi-rally-records',LEVELS=['easy','medium','hard'];
 function cleanRec(o){
   const n=v=>Number.isSafeInteger(v)&&v>0?v:0;o=o&&typeof o==='object'?o:{};
-  const streak=n(o.streak);return{rally:n(o.rally),wins:Object.fromEntries(LEVELS.map(l=>[l,n(o.wins?.[l])])),streak,best:max(n(o.best),streak),gate:min(n(o.gate),5)};
+  const streak=n(o.streak),gate=min(n(o.gate),5);return{rally:n(o.rally),wins:Object.fromEntries(LEVELS.map(l=>[l,n(o.wins?.[l])])),streak,best:max(n(o.best),streak),gate,at:o.at===undefined?gate%5:min(n(o.at),gate,4)}; /* at: the Dragon Gate rival to face next */
 }
 let REC=cleanRec();
 try{REC=cleanRec(JSON.parse(localStorage.getItem(RKEY)))}catch(e){}
@@ -218,7 +218,7 @@ function showRec(){for(const k of['rally','streak','best'])$('r-'+k).textContent
 addEventListener('storage',e=>{
   if(e.key!==RKEY)return;
   try{REC=cleanRec(JSON.parse(e.newValue))}catch(e){}
-  if(solo)REC.rally=max(REC.rally,longest);showRec();sync();
+  if(solo)REC.rally=max(REC.rally,longest);showRec();sync();news(); /* already told in that tab */
 });
 
 /* ---------- things to unlock: what is earned follows from the records ---------- */
@@ -652,11 +652,12 @@ function draw(){
 }
 let last=0,acc=0;
 function frame(t){
+  requestAnimationFrame(frame); /* first, so that an error in one frame can't stop the rest */
   const dt=clamp((t-last)/1000||0,0,.05);last=t;
   if(mode==='play'||(mode==='menu'&&!calm.matches)){acc+=dt;while(acc>=1/240){drift();step(1/240);acc-=1/240;if(mode==='over')break}}
   else if(mode==='over'&&!calm.matches){time+=dt;drift();fish.forEach(f=>{f.v*=.9;f.ph+=dt*4})}
   if(mode!=='pause'){for(const r of rings)r.t+=dt*1.25;rings=rings.filter(r=>r.t<1);for(const q of petals){q.t+=dt*.8;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.a+=dt*2}petals=petals.filter(q=>q.t<1);for(const n of notes)n.t+=dt*.7;notes=notes.filter(n=>n.t<1)}
-  glide(dt);flutter(dt);draw();requestAnimationFrame(frame);
+  glide(dt);flutter(dt);draw();
 }
 
 /* ---------- sound ---------- */
@@ -709,7 +710,7 @@ function buzz(kind){ /* 'hit' or 'point' */
 
 /* ---------- screens ---------- */
 function show(m,title){
-  if(m==='play')witness();else if(solo){saveRec();showRec()}
+  if(m==='play')witness();else if(solo){saveRec();showRec();locks();thumbs()}
   closePanel();mode=m;const on=m==='play';$('over').hidden=on;$('pause').hidden=!on;$('stage').classList.toggle('on',on);
   if(title)$('title').textContent=title;
   $('play').textContent=m==='pause'?'Resume':m!=='over'?'Play':!climb?'Play again':!climb.won?'Try again':climb.at<4?'Next rival':'Done';
@@ -722,6 +723,8 @@ function meet(at){
   climb=at===null?null:{at,won:false};sync();score=[0,0];newPond();petals=[];serve(1);
   if(climb)$('recap').textContent=`Rival ${at+1} of 5\n${RIVALS[at].about}`;
   show('menu',climb?RIVALS[at].name:'Koi Rally');
+  if(climb)$('live').textContent=RIVALS[at].name+'. '+$('recap').textContent.replace('\n','. ');
+  if(document.activeElement===$('gate'))$('play').focus({preventScroll:true}); /* or Space would press Leave */
 }
 /* what the main button does, and Space */
 function go(){
@@ -740,7 +743,7 @@ function finish(w){
   const names=tall?['Bottom','Top']:['Left','Right'];
   let title=G.players==='1'?(w?'You lose':'You win'):names[w]+' koi wins';
   if(climb){
-    climb.won=!w;if(!w)REC.gate=max(REC.gate,climb.at+1);
+    climb.won=!w;if(!w){REC.gate=max(REC.gate,climb.at+1);REC.at=(climb.at+1)%5}
     title=w?RIVALS[climb.at].name+' wins':climb.at<4?'You beat '+RIVALS[climb.at].name:'You are a dragon';
   }else if(solo){
     if(w)REC.streak=0;else if(score[0]>=target){ /* not if the target was lowered to end the match early */
@@ -749,7 +752,7 @@ function finish(w){
   if(solo)$('recap').textContent=`Longest rally: ${longest} hit${longest===1?'':'s'}`+(longest>toBeat?'. New best!':'')+news();
   show('over',title);$('live').textContent=$('title').textContent+' '+score.join(' to ')+(solo?'. '+$('recap').textContent:'');
 }
-$('play').onclick=go;$('gate').onclick=()=>meet(climb?null:REC.gate%5); /* a climb goes on where you left it. Once passed, it starts over */
+$('play').onclick=go;$('gate').onclick=()=>meet(climb?null:REC.at); /* a climb goes on where you left it */
 $('again').onclick=begin;$('pause').onclick=pause;
 $('snd').onclick=e=>{S.sound=!S.sound;wake();flow();save();sync();if(e.detail)$('snd').blur()}; /* after a click or tap, give Space back to the game */
 
@@ -801,6 +804,10 @@ function thumbs(){
   }
 }
 function names(){const n=G.players==='1'?['Your koi','Opponent']:tall?['Bottom koi','Top koi']:['Left koi','Right koi'];n.forEach((t,i)=>$('f-koi'+i).firstChild.textContent=t)}
+/* which choices are locked, in words. thumbs() draws the padlocks */
+function locks(){
+  for(const g in GROUPS)if(GROUPS[g][3]){$('how-'+g).textContent='';if(g!=='ball')for(const[v]of GROUPS[g][1])$(`lock-${g}-${v}`).textContent=unlocked(v)?'':' (locked)'}
+}
 function sync(){
   govern();const p=PONDS[G.pond],r=document.documentElement.style;
   for(const k of['page','ink','w1','w2','acc','on','deep'])r.setProperty('--'+k,p[k]);r.colorScheme=p.scheme;
@@ -809,11 +816,14 @@ function sync(){
   const one=G.players==='1';
   for(const id of['f-pond','f-koi1','f-players','f-level','f-pads','f-goal','f-treats','f-visitors','speed','len','mix','reset'])$(id).disabled=!!climb||id==='f-level'&&!one;
   $('ruled').hidden=!climb;
-  for(const g in GROUPS)if(GROUPS[g][3]){$('how-'+g).textContent='';if(g!=='ball')for(const[v]of GROUPS[g][1])$(`lock-${g}-${v}`).textContent=unlocked(v)?'':' (locked)'}
+  locks();
   names();
   $('k1').hidden=mode!=='menu'||one;
   $('snd').setAttribute('aria-pressed',S.sound);$('waves').style.display=S.sound?'':'none';$('mute').style.display=S.sound?'none':'';
-  setPads();drift();scene();thumbs();
+  setPads();drift();
+  if(G.treats!=='on')treat=null;
+  if(visitor&&(G.visitors!=='on'||visitor.kind==='frog'&&visitor.pad>=0&&!pads[visitor.pad])){visitor=null;visitIn=20} /* its lily pad may be gone */
+  scene();thumbs();
 }
 $('tray').addEventListener('input',e=>{
   const t=e.target;
