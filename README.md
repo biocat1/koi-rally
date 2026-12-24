@@ -66,6 +66,8 @@ Space, P or Esc pauses and resumes. Space also starts a match. To go back to the
 
 On an upright phone, tap **Customise** to slide the settings up. Tap the pond, or drag or flick the handle down, to close them.
 
+The round sound button in the pond mutes everything. **Reset** leaves your sound settings alone.
+
 "Surprise me" picks a random look. Your choices are saved in your browser, or in the app.
 
 ## Records
@@ -84,8 +86,6 @@ Dragon Gate matches count towards your longest rally, but not towards your wins 
 | Dragon koi | Pass the Dragon Gate |
 | Sakura pond | Win 10 matches. Each Dragon Gate rival you beat counts once |
 | Lantern pond | Beat Sora, the third Dragon Gate rival |
-
-The round sound button in the pond mutes everything. **Reset** leaves your sound settings alone.
 
 ## Run it locally
 
