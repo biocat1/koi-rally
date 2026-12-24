@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert'),load=require('./load'),{F,speed,rally,touch}=require('./helpers');
+const test=require('node:test'),assert=require('node:assert'),load=require('./load'),{F,speed,rally,touch,settle}=require('./helpers');
 const near=(a,b,e=.5)=>assert.ok(Math.abs(a-b)<e,`got ${a}, wanted ${b}`);
 test('a phone pond stays upright when it is wider than tall',()=>{
   const g=load(F,{phone:true,width:412,height:380});
@@ -49,15 +49,15 @@ test('lily pads move with the pond when it changes size while paused',()=>{
 });
 
 /* ---------- settings panel ---------- */
-const phone=()=>load(F,{phone:true,width:412,height:915});
+const phone=()=>load(F,{phone:true,width:412,height:915,calm:false});
 const open=g=>g.body.classList.contains('panel');
 const key=(g,code,on=null)=>{let stopped=false;g.win.fire('keydown',{code,target:{closest:()=>on},preventDefault(){stopped=true}});return stopped};
 test('Customise opens on Look, and closing returns to the same screen',()=>{
   const g=phone();g.begin();g.score=[3,2];g.pause();g.el('custom').onclick();
   assert.ok(open(g));assert.equal(g.el('tray').dataset.tab,'look');
-  assert.equal(g.el('tray').inert,false);assert.equal(g.el('over').hidden,true);
+  assert.equal(g.el('tray').inert,false);assert.equal(g.el('over').inert,true);settle(g);assert.equal(g.el('over').hidden,true);
   g.window.koi.back();
-  assert.ok(!open(g));assert.equal(g.mode,'pause');assert.equal(g.el('over').hidden,false);
+  assert.ok(!open(g));assert.equal(g.mode,'pause');assert.equal(g.el('over').hidden,false);assert.equal(g.el('over').inert,false);
   assert.equal(g.el('tray').inert,true);
 });
 test('Back twice in a match pauses, then leaves with the score intact',()=>{
@@ -82,7 +82,7 @@ test('pressing a button on the pond leaves the panel open',()=>{
 });
 test('changing to a wide screen closes the panel and frees the settings',()=>{
   const g=phone();g.el('custom').onclick();g.resize({width:900,height:800,phone:false});
-  assert.ok(!open(g));assert.equal(g.el('tray').inert,false);assert.equal(g.el('over').hidden,false);
+  assert.ok(!open(g));assert.equal(g.el('tray').inert,false);assert.equal(g.el('over').hidden,false);assert.equal(g.el('tray').style.transform,'');assert.equal(g.W,900/800*620);
 });
 test('settings are out of reach only while a phone has the panel closed',()=>{
   assert.equal(phone().el('tray').inert,true);
@@ -97,14 +97,68 @@ test('focus goes to the handle on opening and to Customise on closing',()=>{
   g.el('grip').onclick();assert.ok(!open(g));assert.equal(g.document.activeElement.id,'custom');
   g.el('mix').focus();g.el('grip').onclick();assert.equal(g.document.activeElement.id,'mix');
 });
-test('dragging the handle down more than 60px closes the panel',()=>{
-  const g=phone(),grip=(t,y)=>g.el('grip').fire(t,{type:t,pointerId:1,clientY:y});
-  g.el('custom').onclick();
-  grip('pointermove',900);assert.ok(open(g),'moving without pressing');
-  grip('pointerdown',500);grip('pointermove',560);assert.ok(open(g),'60px');
-  grip('pointerup',560);grip('pointermove',900);assert.ok(open(g),'after letting go');
-  grip('pointerdown',500);grip('pointermove',561);assert.ok(!open(g),'61px');
-  g.el('custom').onclick();grip('pointermove',900);assert.ok(open(g),'a finished drag is forgotten');
+/* where the pond ends and where the panel begins, in pixels from the top of a 412 by 915 phone */
+const pondEnd=g=>g.W*412/620,panelTop=g=>915*.48+parseFloat(/translateY\((.*)px\)/.exec(g.el('tray').style.transform)?.[1]??915*.52);
+const grip=(g,type,y,timeStamp=0)=>g.el('grip').fire(type,{type,pointerId:1,clientY:y,timeStamp});
+test('the pond and the panel stay edge to edge all the way',()=>{
+  const g=phone();near(pondEnd(g),915);
+  g.el('custom').onclick();near(pondEnd(g),915);
+  let last=915;for(let i=0;i<60;i++){g.glide(1/60);near(pondEnd(g),panelTop(g));assert.ok(pondEnd(g)<=last+.01,'moved back');last=pondEnd(g)}
+  near(pondEnd(g),915*.48);
+  g.el('grip').onclick();for(let i=0;i<60;i++){g.glide(1/60);near(pondEnd(g),panelTop(g))}
+  near(pondEnd(g),915);
+});
+test('the slide is smooth and quick, whatever the frame rate',()=>{
+  for(const fps of[30,60,120]){
+    const g=phone();g.el('custom').onclick();let most=0,was=0,t=0;
+    while(g.slide<.99&&t<1){g.glide(1/fps);t+=1/fps;most=Math.max(most,g.slide-was);was=g.slide}
+    assert.ok(t>.2&&t<.5,`${fps} fps took ${t}`);assert.ok(most<8/fps,`${fps} fps jumped ${most}`);
+  }
+});
+test('a slow frame cannot make the panel overshoot',()=>{
+  const g=phone();g.el('custom').onclick();for(let i=0;i<40;i++){g.glide(.05);assert.ok(g.slide<=1)}assert.equal(g.slide,1);
+});
+test('with reduced motion the panel opens and closes at once',()=>{
+  const g=load(F,{phone:true,width:412,height:915,calm:true});
+  g.el('custom').onclick();near(pondEnd(g),915*.48);g.el('grip').onclick();near(pondEnd(g),915);
+});
+test('the match is unchanged by opening, half dragging and closing the panel',()=>{
+  const g=rally(8,{phone:true,width:412,height:915,calm:false}),{sp,vx,vy,x,y}=g.ball,W=g.W;
+  g.pause();g.el('custom').onclick();settle(g);
+  grip(g,'pointerdown',500);grip(g,'pointermove',590,300);grip(g,'pointerup',590,900);settle(g);
+  assert.ok(open(g));near(g.ball.x/g.W,x/W,.001);
+  g.el('grip').onclick();settle(g);
+  near(g.ball.x,x,.01);near(g.ball.y,y,.01);near(g.ball.sp,sp,.01);near(g.ball.vx,vx,.01);near(g.ball.vy,vy,.01);
+});
+test('the panel follows the finger, and no further up than open',()=>{
+  const g=phone();g.el('custom').onclick();settle(g);
+  grip(g,'pointermove',900);near(panelTop(g),915*.48); /* moving without pressing */
+  grip(g,'pointerdown',500);grip(g,'pointermove',560,50);near(panelTop(g),915*.48+60);near(pondEnd(g),panelTop(g));
+  g.glide(1/60);near(panelTop(g),915*.48+60); /* it stays under a finger that is holding still */
+  grip(g,'pointermove',300,100);near(panelTop(g),915*.48);
+});
+test('letting go past a third of the way closes, and before that springs back',()=>{
+  for(const[far,stays]of[[140,true],[180,false]]){
+    const g=phone();g.el('custom').onclick();settle(g);
+    grip(g,'pointerdown',500);grip(g,'pointermove',500+far,400);grip(g,'pointermove',500+far,800);grip(g,'pointerup',500+far,810);
+    settle(g);assert.equal(open(g),stays,far+'px');near(pondEnd(g),stays?915*.48:915);
+  }
+});
+test('a quick flick down closes from a short distance',()=>{
+  const g=phone();g.el('custom').onclick();settle(g);
+  grip(g,'pointerdown',500);grip(g,'pointermove',520,16);grip(g,'pointermove',545,32);grip(g,'pointerup',545,34);
+  assert.ok(!open(g));
+});
+test('a drag that Android cancels springs back',()=>{
+  const g=phone();g.el('custom').onclick();settle(g);
+  grip(g,'pointerdown',500);grip(g,'pointermove',800,300);grip(g,'pointercancel',800,310);
+  settle(g);assert.ok(open(g));near(pondEnd(g),915*.48);
+});
+test('the click that ends a drag does not close the panel, but later taps and keys do',()=>{
+  const g=phone();g.el('custom').onclick();settle(g);
+  grip(g,'pointerdown',500);grip(g,'pointermove',540,300);grip(g,'pointerup',540,900);g.el('grip').onclick({detail:1});assert.ok(open(g));
+  grip(g,'pointerdown',500);grip(g,'pointermove',540,300);grip(g,'pointerup',540,900);g.el('grip').onclick({detail:0});assert.ok(!open(g),'key');
+  g.el('custom').onclick();settle(g);grip(g,'pointerdown',500);grip(g,'pointerup',501,50);g.el('grip').onclick({detail:1});assert.ok(!open(g),'tap');
 });
 for(const code of['Escape','KeyP','Space'])test(code+' with the panel open only closes it',()=>{
   const g=phone();g.el('custom').onclick();key(g,code);assert.ok(!open(g));assert.equal(g.mode,'menu');
@@ -138,8 +192,8 @@ test('only the open tab is marked as chosen, and each visit starts on Look',()=>
 });
 test('a cut-out at the bottom does not move the koi while the panel covers it',()=>{
   const g=load(F,{phone:true,width:412,height:915,insets:{top:40,bottom:48}}),u=620/412;
-  g.el('custom').onclick();g.resize({height:439});near(g.ends[0],50+12*u);near(g.ends[1],50+40*u);
-  g.el('grip').onclick();g.resize({height:915});near(g.ends[0],50+48*u);
+  g.el('custom').onclick();settle(g);near(g.ends[0],50+12*u);near(g.ends[1],50+40*u);
+  g.el('grip').onclick();settle(g);near(g.ends[0],50+48*u);
 });
 
 /* ---------- vibration ---------- */

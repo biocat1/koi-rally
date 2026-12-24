@@ -105,13 +105,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 @media(max-width:560px){#tray{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:1000px){#tray{grid-template-columns:minmax(0,1fr);overflow-y:auto;gap:15px}}
 .head{display:none}
-/* phones: the settings are a panel that slides up under a shorter pond, one tab at a time */
+@keyframes arrive{from{opacity:0;transform:translateY(8px)}}
+/* phones: the settings are a panel that slides up as the pond above it gets shorter, one tab at a time */
 @media(max-width:560px) and (orientation:portrait){
-  #tray{position:fixed;inset:auto 0 0;height:52dvh;padding:0 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:112px;background:linear-gradient(var(--page),var(--page)) 0 24px no-repeat;transform:translateY(100%);transition:transform .25s ease-out}
+  #tray{position:fixed;inset:auto 0 0;height:52dvh;padding:0 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:112px;background:linear-gradient(var(--page),var(--page)) 0 24px no-repeat;transform:translateY(100%);will-change:transform} /* the script moves it, in step with the pond */
   /* .head draws the round corners, and the background above starts below them: Chrome paints black behind the corners of a rounded box that scrolls */
-  .panel #tray{transform:none}
-  .panel #stage{height:48dvh}
-  body.panel{background:var(--w2)} /* water behind the panel's round corners, and under it as it slides */
+  #tray>[data-tab],.end button{animation:arrive .16s ease-out} /* runs each time a tab shows them */
   #tray:not([data-tab=look]) [data-tab=look],#tray:not([data-tab=match]) [data-tab=match],#tray:not([data-tab=pond]) [data-tab=pond]{display:none}
   .head{display:block;position:sticky;top:0;z-index:1;margin:0 -20px;padding:0 20px 8px;border-radius:24px 24px 0 0;background:var(--page)}
   #grip{display:grid;place-items:center;width:100%;height:44px;padding:0;border:0;background:none;outline-offset:-6px;touch-action:none}
@@ -268,31 +267,48 @@ function tint(){const t=document.createElement('canvas');t.width=t.height=256;co
 /* ---------- pond geometry ---------- */
 const cv=$('pond'),ctx=cv.getContext('2d'),bg=document.createElement('canvas'),bx=bg.getContext('2d');
 const H=620,EDGE=26,PX=50,BR=15;
-let W=1000,tall=false,sc=1,shX=7,shY=10;
+let W=1000,full=1000,tall=false,sc=1,shX=7,shY=10; /* full is the pond's length with the settings panel shut */
 let ends=[PX,PX]; /* how far each koi swims from its own end: left and right, or bottom and top on phones */
-const view=c=>tall?c.setTransform(0,-sc,sc,0,0,W*sc):c.setTransform(sc,0,0,sc,0,0);
+const view=(c,len=W)=>tall?c.setTransform(0,-sc,sc,0,0,len*sc):c.setTransform(sc,0,0,sc,0,0);
 function fit(){
   const b=cv.getBoundingClientRect(),d=min(devicePixelRatio||1,2);if(!b.width||!b.height)return;
   cv.width=bg.width=Math.round(b.width*d);cv.height=bg.height=Math.round(b.height*d);
   tall=PHONE.matches;$('stage').classList.toggle('tall',tall);sc=(tall?cv.width:cv.height)/H;
-  const nw=(tall?cv.height:cv.width)/sc;ball.x*=nw/W;W=nw;[shX,shY]=tall?[-10,7]:[7,10];
-  const safe=getComputedStyle($('safe'));
-  ends=tall?[opened()?0:safe.paddingBottom,safe.paddingTop].map(p=>PX+max(parseFloat(p),12)*d/sc):[PX,PX]; /* 12px clears rounded corners. The panel covers a cut-out at the bottom */
-  drift(); /* lily pads sit at fractions of the pond's length, and nothing else moves them while paused */
+  full=(tall?cv.height:cv.width)/sc;[shX,shY]=tall?[-10,7]:[7,10];
+  const css=getComputedStyle($('safe'));px=sc/d;safe=[css.paddingBottom,css.paddingTop].map(parseFloat);room=$('tray').offsetHeight;
   if(tall)scrollTo(0,0); /* this layout can't scroll, so undo any scrolling from before a rotation or reload */
+  stretch();names();scene();
+}
+let px=1,safe=[0,0],room=0; /* screen pixels per unit, cut-outs at the bottom and top, height of the settings panel */
+let slide=0,push=0; /* how far up the settings panel is, from 0 to 1, and how fast it is moving */
+/* fits the pond into the space the settings panel leaves. Cheap enough to run on every frame of the slide */
+function stretch(){
+  const nw=full-(tall?slide*room/px:0);ball.x*=nw/W;W=nw;
+  ends=tall?[safe[0]*(1-slide),safe[1]].map(p=>PX+max(p,12)/px):[PX,PX]; /* 12px clears rounded corners. The panel covers a cut-out at the bottom */
+  drift(); /* lily pads sit at fractions of the pond's length, and nothing else moves them while paused */
   if(ball.sp>0)pace(); /* ball speed depends on pond length */
-  $('k0').style.left=(ends[0]+46)*sc/d+'px';$('k1').style.right=(ends[1]+46)*sc/d+'px';names();scene();
+  $('k0').style.left=(ends[0]+46)*px+'px';$('k1').style.right=(ends[1]+46)*px+'px';
+  $('tray').style.transform=tall&&slide>0?`translateY(${(1-slide)*room}px)`:'';
+  const o=$('over');o.hidden=mode==='play'||opened()&&slide>.4;o.style.opacity=slide>0?max(0,1-slide*2.5):'';
+}
+/* moves the panel towards open or shut like a spring that never overshoots. The sums are exact, so slow frames are safe */
+function glide(dt){
+  const to=opened()?1:0;if(grab||slide===to)return;
+  const k=17,x=slide-to,q=(push+k*x)*dt,e=Math.exp(-k*dt);
+  slide=clamp(to+(x+q)*e,0,1);push=(push-k*q)*e;
+  if(calm.matches||abs(slide-to)<.002&&abs(push)<.05){slide=to;push=0}
+  stretch();
 }
 function scene(){
   const p=PONDS[S.pond];bx.setTransform(1,0,0,1,0,0);
   const g=bx.createLinearGradient(0,0,bg.width*.5,bg.height);g.addColorStop(0,p.w1);g.addColorStop(1,p.w2);bx.fillStyle=g;bx.fillRect(0,0,bg.width,bg.height);
-  view(bx);let sd=91;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
-  bx.fillStyle=p.deep;for(let i=0;i<70;i++){bx.globalAlpha=.05+rnd()*.09;bx.beginPath();bx.ellipse(rnd()*W,rnd()*H,8+rnd()*26,6+rnd()*15,rnd()*3,0,TAU);bx.fill()}
+  view(bx,full);let sd=91;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  bx.fillStyle=p.deep;for(let i=0;i<70;i++){bx.globalAlpha=.05+rnd()*.09;bx.beginPath();bx.ellipse(rnd()*full,rnd()*H,8+rnd()*26,6+rnd()*15,rnd()*3,0,TAU);bx.fill()}
   bx.globalAlpha=1;light=ctx.createPattern(tint(),'repeat');
 }
-function stones(c){
+function stones(c){ /* on phones they start further out, to show behind the panel's round corners */
   const p=PONDS[S.pond];let sd=37;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
-  for(const top of[1,0]){const list=[];for(let x=-20;x<W+30;){const w=44+rnd()*58;list.push([x,w,EDGE*(.86+rnd()*.3),Math.floor(rnd()*3)]);x+=w-3}
+  for(const top of[1,0]){const list=[];for(let x=tall?-60:-20;x<W+30;){const w=44+rnd()*58;list.push([x,w,EDGE*(.86+rnd()*.3),Math.floor(rnd()*3)]);x+=w-3}
     c.fillStyle='rgba(0,20,40,.28)';for(const[x,w,h]of list){c.beginPath();c.roundRect(x+shX,(top?-22:H-h)+shY*.8,w,h+22,16);c.fill()}
     for(const[x,w,h,k]of list){const y=top?-22:H-h;c.fillStyle=p.stone[k];c.beginPath();c.roundRect(x,y,w,h+22,15);c.fill();
       c.save();c.clip();c.fillStyle='rgba(255,255,255,.28)';c.beginPath();c.ellipse(x+w*.42,top?h-26:y+7,w*.36,5,0,0,TAU);c.fill();c.fillStyle='rgba(20,20,50,.14)';c.fillRect(x+w-9,y,9,h+22);c.restore()}}
@@ -377,7 +393,7 @@ function frame(t){
   if(mode==='play'||(mode==='menu'&&!calm.matches)){acc+=dt;while(acc>=1/240){drift();step(1/240);acc-=1/240;if(mode==='over')break}}
   else if(mode==='over'&&!calm.matches){time+=dt;drift();fish.forEach(f=>{f.v*=.9;f.ph+=dt*4})}
   if(mode!=='pause'){for(const r of rings)r.t+=dt*1.25;rings=rings.filter(r=>r.t<1);for(const q of petals){q.t+=dt*.8;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.a+=dt*2}petals=petals.filter(q=>q.t<1)}
-  draw();requestAnimationFrame(frame);
+  glide(dt);draw();requestAnimationFrame(frame);
 }
 
 /* ---------- sound ---------- */
@@ -452,7 +468,8 @@ for(const g in GROUPS){
 }
 function thumbs(){
   for(const c of document.querySelectorAll('.opts canvas')){
-    const w=c.clientWidth,h=c.clientHeight,d=min(devicePixelRatio||1,2),x=c.getContext('2d'),{g,v}=c.dataset;if(!w)continue;
+    const w=c.clientWidth,h=c.clientHeight,d=min(devicePixelRatio||1,2),x=c.getContext('2d'),{g,v}=c.dataset,now=[w,h,d,S.pond].join();
+    if(!w||c.dataset.drawn===now)continue;c.dataset.drawn=now;
     c.width=w*d;c.height=h*d;x.scale(d,d);const p=PONDS[g==='pond'?v:S.pond],l=x.createLinearGradient(0,0,w,h);l.addColorStop(0,p.w1);l.addColorStop(1,p.w2);x.fillStyle=l;x.fillRect(0,0,w,h);
     if(g==='pond'){x.strokeStyle='#fff';x.lineWidth=2;for(const[r,a]of[[7,.9],[15,.6],[24,.3]]){x.globalAlpha=a;x.beginPath();x.arc(w*.4,h*.45,r,0,TAU);x.stroke()}x.globalAlpha=1;p.stone.forEach((s,i)=>{x.fillStyle=s;x.beginPath();x.roundRect(w*i/3-2,h-10,w/3+3,18,7);x.fill()})}
     else if(g==='ball')drawBall(x,w/2,h/2,14,v,.2);
@@ -484,26 +501,36 @@ function setTab(name){
 }
 function openPanel(){
   if(opened()||!PHONE.matches)return;
-  pause();document.body.classList.add('panel');$('over').hidden=true;$('tray').inert=false;
-  setTab('look');$('grip').focus({preventScroll:true});
+  pause();document.body.classList.add('panel');$('over').inert=true;$('tray').inert=false;
+  setTab('look');$('grip').focus({preventScroll:true});if(calm.matches)glide(0);
 }
 let closed=-Infinity; /* when the panel last closed */
 function closePanel(){
   if(!opened())return;
-  closed=performance.now();document.body.classList.remove('panel');$('over').hidden=mode==='play';$('tray').inert=PHONE.matches;
-  $('custom').focus({preventScroll:true});
+  closed=performance.now();grab=null;document.body.classList.remove('panel');$('over').inert=false;$('over').hidden=mode==='play';$('tray').inert=PHONE.matches;
+  $('custom').focus({preventScroll:true});if(calm.matches)glide(0);
 }
-$('custom').onclick=openPanel;$('grip').onclick=closePanel;
+$('custom').onclick=openPanel;
 for(const t of TABS)$('t-'+t).onclick=()=>setTab(t);
 /* on click, not on touch-down: that would put Resume under the finger, and the same tap could press it */
 $('stage').addEventListener('click',e=>{if(!e.target.closest('button'))closePanel()});
 /* the pond's buttons reappear as the panel closes, so the second half of a double tap could press one (detail is 0 for keys) */
 $('over').addEventListener('click',e=>{if(e.detail&&performance.now()-closed<350)e.stopPropagation()},true);
-let grab=null; /* where a drag on the handle began */
-$('grip').addEventListener('pointerdown',e=>{grab=e.clientY;$('grip').setPointerCapture(e.pointerId)});
-$('grip').addEventListener('pointermove',e=>{if(grab!==null&&e.clientY-grab>60){grab=null;closePanel()}});
-for(const t of['pointerup','pointercancel'])$('grip').addEventListener(t,()=>grab=null);
-const reach=()=>{closePanel();$('tray').inert=PHONE.matches}; /* off screen on phones until opened, always in reach elsewhere */
+let grab=null,dragged=false; /* the finger on the handle, and whether it has moved enough to be a drag */
+$('grip').onclick=e=>{const drag=dragged;dragged=false;if(!drag||!e?.detail)closePanel()}; /* a mouse drag ends in a click too, but keys have detail 0 */
+$('grip').addEventListener('pointerdown',e=>{dragged=false;push=0;grab={y:e.clientY,from:slide,last:e.clientY,t:e.timeStamp,v:0};$('grip').setPointerCapture(e.pointerId)});
+$('grip').addEventListener('pointermove',e=>{
+  if(!grab)return;
+  const y=e.clientY,dt=e.timeStamp-grab.t;if(abs(y-grab.y)>5)dragged=true;if(!dragged)return;
+  if(dt>0)Object.assign(grab,{v:(y-grab.last)/dt,last:y,t:e.timeStamp});
+  slide=clamp(grab.from-(y-grab.y)/room,0,1);stretch();
+});
+for(const t of['pointerup','pointercancel'])$('grip').addEventListener(t,e=>{
+  if(!grab)return;
+  const v=e.timeStamp-grab.t<80?grab.v:0;grab=null;if(!dragged||t==='pointercancel')return; /* glide() takes it back up */
+  push=-v*1000/room;if(v>.5||slide<2/3&&v>-.5)closePanel();
+});
+const reach=()=>{closePanel();slide=push=0;$('tray').inert=PHONE.matches;fit()}; /* off screen on phones until opened, always in reach elsewhere */
 PHONE.addEventListener('change',reach);reach();
 window.koi={ /* for the Android app. back() says whether it had something to do */
   back(){if(opened())closePanel();else if(mode==='play')pause();else return false;return true},
