@@ -4,7 +4,7 @@ const load=require('./load'),[,,file,who]=process.argv,[speed,error]=[560,80],PO
 let sum=0;
 for(const[seed,width]of[[5,1000],[9,1300]]){
   const g=load(file,{seed,width});
-  if(who>0){g.REC.gate=who-1;g.el('gate').onclick();g.begin();g.G.goal='999999'}else{Object.assign(g.S,{level:who,goal:'999999'});g.begin()}
+  if(who>0){g.REC.at=who-1;g.el('gate').onclick();g.begin();g.G.goal='999999'}else{Object.assign(g.S,{level:who,goal:'999999'});g.begin()}
   let err=0,was=0,aim=310,y=310;
   for(let t=0;g.score[0]+g.score[1]<POINTS&&t<20000;t+=dt){
     const b=[g.ball,...g.extras].filter(b=>b.vx<0).sort((p,q)=>p.x-q.x)[0]||g.ball,lo=41,span=538;
