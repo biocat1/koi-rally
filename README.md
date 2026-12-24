@@ -27,6 +27,24 @@ Get the ball past the other koi to score. The first to 5, 7 or 11 points wins.
 - Lily pads drift around the pond and bounce the ball.
 - Against the computer, long rallies help you: its aim gets looser with each hit.
 
+### Pond treats
+
+Now and then a treat floats by. The koi that last hit the ball gets it when the ball touches it.
+
+- **Long koi:** your koi is 35% longer for 8 seconds.
+- **Calm water:** the ball loses the speed it built up.
+- **Second ball:** another ball joins in. Both of them score.
+
+### Pond visitors
+
+Every 20 to 30 seconds something turns up: a duck that the ball bounces off, a frog that kicks the ball off its lily pad, or a current that bends the ball's path.
+
+You can turn treats and visitors off in the settings.
+
+### Dragon Gate
+
+Five rivals, each with its own pond and style, and each harder than the last. Matches are first to 5, with fixed rules. If you lose, you can try the same rival again, and your progress is saved.
+
 ## Controls
 
 | | Keyboard | Mouse | Touch |
@@ -41,9 +59,9 @@ Space, P or Esc pauses and resumes. Space also starts a match.
 
 ## Settings
 
-- **Look:** four ponds, four balls and six koi. Each pond has its own scenery: petals, falling leaves, fireflies or snow
+- **Look:** six ponds, four balls and ten koi. Each pond has its own scenery, such as petals, fireflies or snow
 - **Match:** one or two players, three difficulty levels, the winning score, and vibration on phones that have it
-- **Pond:** none, two or four lily pads, plus ball speed and koi length
+- **Pond:** none, two or four lily pads, treats, visitors, ball speed and koi length
 
 On an upright phone, tap **Customise** to slide the settings up. Tap the pond, or drag or flick the handle down, to close them.
 
@@ -51,7 +69,20 @@ On an upright phone, tap **Customise** to slide the settings up. Tap the pond, o
 
 ## Records
 
-One-player matches keep your longest rally, your wins at each difficulty, and your winning streak. You'll find them under the match settings. Restarting a match doesn't count as a loss, and **Reset** leaves your records alone. If you change the difficulty during a match, a win counts for the easiest one you played. Lowering the winning score to end a match early doesn't count as a win.
+Matches against the computer keep your longest rally, your wins at each difficulty, and your winning streak. You'll find them under the match settings. Restarting a match doesn't count as a loss, and **Reset** leaves your records alone. If you change the difficulty during a match, a win counts for the easiest one you played. Lowering the winning score to end a match early doesn't count as a win.
+
+Dragon Gate matches count towards your longest rally, but not towards your wins at each difficulty or your streak.
+
+## Things to unlock
+
+| | How |
+|---|---|
+| Goshiki koi | Win a match on Hard |
+| Platinum koi | Keep a rally going for 30 hits |
+| Kumonryu koi | Win five matches in a row |
+| Dragon koi | Pass the Dragon Gate |
+| Sakura pond | Win 10 matches. Each Dragon Gate rival you beat counts once |
+| Lantern pond | Beat Sora, the third Dragon Gate rival |
 
 ## Run it locally
 
@@ -59,9 +90,9 @@ Download the repo and open `index.html`. There is nothing to install or build.
 
 The whole game is in that one file, using plain JavaScript and a canvas. Its fonts are in `fonts/`, so it works without a connection.
 
-To change how hard the computer plays, edit the `LEVEL` line in `index.html`. Each level lists its swim speed, its aiming error, and how much that error grows with each hit.
+To change how hard the computer plays, edit the `LEVEL` line in `index.html`. Each level lists its swim speed, its aiming error, and how much that error grows with each hit. The Dragon Gate rivals are in `RIVALS`.
 
-`npm test` runs the checks, and `npm run test:balance` plays simulated matches to confirm the difficulty levels. You need Node.js 24 or later, and `npm install` first.
+`npm test` runs the checks, and `npm run test:balance` plays simulated matches to confirm the difficulty levels and the order of the Dragon Gate rivals. You need Node.js 24 or later, and `npm install` first.
 
 ### Build the Android app
 

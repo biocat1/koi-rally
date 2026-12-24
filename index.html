@@ -475,7 +475,7 @@ function bounce(b,x,y,r){
 }
 
 /* ---------- pond treats: float by now and then, for the koi whose ball touches them ---------- */
-const TREATS={long:'Long koi',calm:'Calm water',twin:'Second ball'},TR=23;
+const TREATS={long:'Long koi',calm:'Calm water',twin:'Second ball'},TR=28;
 let treat=null,treatIn=8,notes=[]; /* notes are the words that float up from a treat */
 function offer(kind=pickOne(extras.length?['long','calm']:Object.keys(TREATS))){
   let x,y,tries=0;do{x=.3+random()*.4;y=EDGE+60+random()*(H-2*EDGE-120)}while(++tries<20&&pads.some(p=>hypot(p.x-x*W,p.y-y)<p.r+55));
@@ -597,9 +597,9 @@ function drawTreat(c,x,y,q){
   c.globalAlpha=.3;c.fillStyle='#001932';c.beginPath();c.arc(tall?7:5,7,r,0,TAU);c.fill();
   c.globalAlpha=.94;c.fillStyle='#fffaf0';c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.globalAlpha=1;c.strokeStyle='#ffc62e';c.lineWidth=4;c.stroke();
   c.scale(r/TR,r/TR);
-  if(q.kind==='long'){c.rotate(Math.PI/4);c.scale(.29,.29);drawKoi(c,0,-8,130,'kohaku',1,1,5,0)}
-  else if(q.kind==='twin'){drawBall(c,-6,-4,8,G.ball,0);drawBall(c,7,5,8,G.ball,.5)}
-  else{c.strokeStyle='#1c7f96';c.lineWidth=3.4;c.lineCap='round';for(const y of[-7,0,7]){c.beginPath();c.moveTo(-12,y);c.bezierCurveTo(-6,y-6,-2,y-6,0,y);c.bezierCurveTo(2,y+6,6,y+6,12,y);c.stroke()}}
+  if(q.kind==='long'){c.rotate(Math.PI/4);c.scale(.38,.38);drawKoi(c,0,-10,112,'kohaku',1,1,5,0)}
+  else if(q.kind==='twin'){drawBall(c,-8,-5,10,G.ball,0);drawBall(c,8,6,10,G.ball,.5)}
+  else{c.strokeStyle='#1c7f96';c.lineWidth=4;c.lineCap='round';for(const y of[-9,0,9]){c.beginPath();c.moveTo(-15,y);c.bezierCurveTo(-8,y-7,-3,y-7,0,y);c.bezierCurveTo(3,y+7,8,y+7,15,y);c.stroke()}}
   c.restore();
 }
 function drawVisitor(c,v){
@@ -652,7 +652,7 @@ function draw(){
 }
 let last=0,acc=0;
 function frame(t){
-  const dt=min(.05,(t-last)/1000||0);last=t;
+  const dt=clamp((t-last)/1000||0,0,.05);last=t;
   if(mode==='play'||(mode==='menu'&&!calm.matches)){acc+=dt;while(acc>=1/240){drift();step(1/240);acc-=1/240;if(mode==='over')break}}
   else if(mode==='over'&&!calm.matches){time+=dt;drift();fish.forEach(f=>{f.v*=.9;f.ph+=dt*4})}
   if(mode!=='pause'){for(const r of rings)r.t+=dt*1.25;rings=rings.filter(r=>r.t<1);for(const q of petals){q.t+=dt*.8;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.a+=dt*2}petals=petals.filter(q=>q.t<1);for(const n of notes)n.t+=dt*.7;notes=notes.filter(n=>n.t<1)}
