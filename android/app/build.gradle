@@ -12,9 +12,11 @@ def keyFile = new File(System.getProperty('user.home'), '.koi-rally/keystore.pro
 def keyDetails = new Properties()
 if (keyFile.exists()) keyFile.withInputStream { keyDetails.load(it) }
 
+def missing = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].findAll { !keyDetails.getProperty(it)?.trim() }
+
 gradle.taskGraph.whenReady { graph ->
-    if (!keyFile.exists() && graph.allTasks.any { it.path == ':app:packageRelease' }) {
-        throw new GradleException("A release build needs the signing details in ${keyFile}")
+    if (missing && graph.allTasks.any { it.path == ':app:packageRelease' }) {
+        throw new GradleException("A release build needs the signing details in ${keyFile}. Missing: ${missing.join(', ')}")
     }
 }
 
@@ -35,7 +37,7 @@ android {
     }
     signingConfigs {
         release {
-            if (keyFile.exists()) {
+            if (!missing) {
                 storeFile = new File(keyDetails.getProperty('storeFile'))
                 storePassword = keyDetails.getProperty('storePassword')
                 keyAlias = keyDetails.getProperty('keyAlias')

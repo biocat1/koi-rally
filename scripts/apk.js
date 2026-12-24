@@ -17,10 +17,10 @@ const tools=path.join(first('The SDK build tools',path.join(sdk,'build-tools')),
   fs.readdirSync(path.join(sdk,'build-tools')).sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).pop()||'none');
 
 const out=path.join(root,'dist/koi-rally.apk');
-fs.rmSync(out,{force:true}); /* so a failed build can't leave an old file looking new */
+const made=path.join(android,'app/build/outputs/apk/release/app-release.apk');
+for(const f of[out,made])fs.rmSync(f,{force:true}); /* so a failed build can't leave an old file looking new */
 run('npm',['run','sync']);
 run(path.join(android,win?'gradlew.bat':'gradlew'),['assembleRelease'],android);
-const made=path.join(android,'app/build/outputs/apk/release/app-release.apk');
 run(path.join(tools,win?'apksigner.bat':'apksigner'),['verify','--verbose',made]);
 fs.mkdirSync(path.dirname(out),{recursive:true});fs.copyFileSync(made,out);
 console.log('\nMade '+out);

@@ -55,7 +55,7 @@ The whole game is in that one file, using plain JavaScript and a canvas. Its fon
 
 To change how hard the computer plays, edit the `LEVEL` line in `index.html`. Each level lists its swim speed, its aiming error, and how much that error grows with each hit.
 
-`npm test` runs the checks, and `npm run test:balance` plays simulated matches to confirm the difficulty levels. Both need only Node.js 24 or later.
+`npm test` runs the checks, and `npm run test:balance` plays simulated matches to confirm the difficulty levels. You need Node.js 24 or later, and `npm install` first.
 
 ### Build the Android app
 
@@ -63,7 +63,7 @@ To change how hard the computer plays, edit the `LEVEL` line in `index.html`. Ea
 
 1. Run `npm install`.
 2. Install Android Studio with the Android 37 SDK, and open the `android` folder in it once.
-3. Put your signing key's details in `.koi-rally/keystore.properties` in your home folder: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+3. Put your signing key's details in `.koi-rally/keystore.properties` in your home folder: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`. Write the path with forward slashes, like `C:/Users/you/.koi-rally/key.jks`, and double any `\` in a password.
 
 Raise `versionCode` and `versionName` in `android/app/build.gradle` for every release. Keep a backup of the key: without it, phones won't accept updates to the app.
 
