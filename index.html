@@ -32,7 +32,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr);padding:0 env(safe-area-in
 #over[hidden]{display:none}
 #over>*{pointer-events:auto}
 h1{margin:0;font:400 clamp(44px,9vw,92px)/1 "Dela Gothic One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 var(--deep);text-wrap:balance}
-#recap{margin:-6px 0 0;padding:6px 16px;border-radius:17px;background:var(--deep);color:#fff;font-weight:700}
+#recap{margin:-6px 0 0;padding:6px 16px;border-radius:17px;background:var(--deep);color:#fff;font-weight:700;white-space:pre-line}
 #recap[hidden]{display:none}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .go{min-height:54px;padding:8px 34px;border:0;border-radius:27px;background:var(--acc);color:var(--on);font:400 20px/1 "Dela Gothic One",Impact,sans-serif;box-shadow:0 5px 0 var(--deep)}
@@ -74,7 +74,7 @@ kbd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;bac
   <div id="over">
     <h1 id="title">Koi Rally</h1>
     <p id="recap" hidden></p>
-    <div class="row"><button class="go" id="play">Play</button><button class="go alt" id="again" hidden>Restart</button><button class="go alt" id="custom">Customise</button></div>
+    <div class="row"><button class="go" id="play">Play</button><button class="go alt" id="again" hidden>Restart</button><button class="go alt" id="gate">Dragon Gate</button><button class="go alt" id="custom">Customise</button></div>
   </div>
   <div class="hud">
     <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -96,7 +96,12 @@ legend,.lab{padding:0;margin:0;font-size:inherit;margin-bottom:7px;font-weight:7
 .opts input:focus-visible~canvas,.opts input:focus-visible~b{outline:3px solid var(--acc);outline-offset:7px}
 .seg b,#tabs button{display:grid;place-items:center;min-height:44px;border-radius:12px;border:2px solid var(--ink);font-weight:700;font-size:15px}
 .seg input:checked~b,#tabs [aria-pressed=true]{background:var(--ink);color:var(--page)}
-fieldset:disabled{opacity:.4}
+fieldset:disabled,[data-tab]:has(>input:disabled),.end button:disabled{opacity:.4}
+:disabled,fieldset:disabled *{cursor:default!important}
+#ruled{grid-column:1/-1;margin:0;padding:8px 12px;border-radius:12px;background:var(--ink);color:var(--page);font-size:14px;font-weight:700}
+#ruled[hidden]{display:none}
+.how{margin:6px 0 0;font-size:14px;font-weight:700}
+.how:empty{display:none}
 input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--ink)}
 input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--ink)}
@@ -130,6 +135,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
     <button id="grip" aria-label="Close settings"></button>
     <div id="tabs" role="group" aria-label="Settings"><button id="t-look" aria-pressed="true">Look</button><button id="t-match" aria-pressed="false">Match</button><button id="t-pond" aria-pressed="false">Pond</button></div>
   </div>
+  <p id="ruled" hidden>Dragon Gate sets the faded choices until you leave it.</p>
   <fieldset id="f-pond" data-tab="look"></fieldset>
   <fieldset id="f-ball" data-tab="look"></fieldset>
   <fieldset id="f-koi0" data-tab="look"></fieldset>
@@ -137,13 +143,15 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <fieldset id="f-players" data-tab="match"></fieldset>
   <fieldset id="f-level" data-tab="match"></fieldset>
   <fieldset id="f-pads" data-tab="pond"></fieldset>
+  <fieldset id="f-treats" data-tab="pond"></fieldset>
+  <fieldset id="f-visitors" data-tab="pond"></fieldset>
   <fieldset id="f-goal" data-tab="match"></fieldset>
   <fieldset id="f-buzz" data-tab="match"></fieldset>
   <div data-tab="pond"><label class="lab" for="speed">Ball speed</label><input type="range" id="speed" min="60" max="170" step="5"></div>
   <div data-tab="pond"><label class="lab" for="len">Koi length</label><input type="range" id="len" min="80" max="210" step="5"></div>
   <div class="end"><button id="mix" data-tab="look">Surprise me</button><button id="reset" data-tab="pond">Reset</button></div>
   <div id="records" data-tab="match"><h2 class="lab" id="records-h">Records against the computer</h2><dl aria-labelledby="records-h">
-    <dt>Longest rally</dt><dd id="r-rally"></dd><dt>Wins on Easy</dt><dd id="r-easy"></dd><dt>Wins on Medium</dt><dd id="r-medium"></dd><dt>Wins on Hard</dt><dd id="r-hard"></dd><dt>Wins in a row now</dt><dd id="r-streak"></dd><dt>Most wins in a row</dt><dd id="r-best"></dd>
+    <dt>Longest rally</dt><dd id="r-rally"></dd><dt>Wins on Easy</dt><dd id="r-easy"></dd><dt>Wins on Medium</dt><dd id="r-medium"></dd><dt>Wins on Hard</dt><dd id="r-hard"></dd><dt>Wins in a row now</dt><dd id="r-streak"></dd><dt>Most wins in a row</dt><dd id="r-best"></dd><dt>Dragon Gate rivals beaten</dt><dd id="r-gate"></dd>
   </dl></div>
 </section>
 </main>
@@ -160,7 +168,9 @@ const PONDS={
   noon :{name:'Noon', page:'#ffc62e',ink:'#0b2b33',w1:'#2fb3ad',w2:'#0f6f80',acc:'#d2361a',on:'#ffffff',deep:'#07424e',light:'255,255,235',stone:['#e6dac2','#cdbfa5','#b5a68c'],scheme:'light'},
   dusk :{name:'Dusk', page:'#4a1533',ink:'#ffe6d6',w1:'#e8805a',w2:'#7d2c4c',acc:'#ffd0a8',on:'#4a1533',deep:'#4a1533',light:'255,214,170',stone:['#8b4a58','#73394b','#5e2c40'],scheme:'dark'},
   moon :{name:'Moon', page:'#0b1830',ink:'#e3ecf8',w1:'#24567f',w2:'#0c2447',acc:'#f3e6a8',on:'#0b1830',deep:'#071022',light:'190,220,255',stone:['#4d5f7c','#3d4d69','#303e58'],scheme:'dark'},
-  frost:{name:'Frost',page:'#e4f1f4',ink:'#10313d',w1:'#8fcbd8',w2:'#4b8ea6',acc:'#c02a40',on:'#ffffff',deep:'#1d5266',light:'255,255,255',stone:['#ffffff','#e6eef1','#cfdde2'],scheme:'light'}
+  frost:{name:'Frost',page:'#e4f1f4',ink:'#10313d',w1:'#8fcbd8',w2:'#4b8ea6',acc:'#c02a40',on:'#ffffff',deep:'#1d5266',light:'255,255,255',stone:['#ffffff','#e6eef1','#cfdde2'],scheme:'light'},
+  sakura:{name:'Sakura',page:'#ffd0dd',ink:'#471430',w1:'#93cdbf',w2:'#458a94',acc:'#b81f57',on:'#ffffff',deep:'#1d4c58',light:'255,240,246',stone:['#f1dfe0','#dcc3c8','#c2a5ae'],scheme:'light'},
+  lantern:{name:'Lantern',page:'#2b1230',ink:'#ffe6c4',w1:'#45407c',w2:'#1b1740',acc:'#ffb454',on:'#2b1230',deep:'#130e2b',light:'255,190,130',stone:['#6b5a75','#564862','#43384f'],scheme:'dark'}
 };
 const R='#e5431f', K='#20222a', C='#fff8ec';
 /* each patch: distance along body, side offset, length, width */
@@ -170,25 +180,70 @@ const KOI={
   ogon   :{name:'Ogon',   base:'#ffb21c',fin:'#ffd675',scale:'rgba(150,80,0,.35)',spots:[['#ffd566',.14,0,.12,.6]]},
   showa  :{name:'Showa',  base:K,fin:'#8b8d96',spots:[[C,.1,.5,.1,.6],[R,.25,-.4,.12,.8],[C,.47,.5,.09,.7],[R,.6,0,.09,.9],[C,.8,-.4,.06,.7]]},
   asagi  :{name:'Asagi',  base:'#6f9fc4',fin:'#f08a5c',scale:'rgba(20,50,90,.5)',spots:[['#d9e6ee',.1,0,.13,.75],[R,.45,1.05,.3,.3],[R,.45,-1.05,.3,.3]]},
-  bekko  :{name:'Bekko',  base:'#ee5a2a',fin:'#ffb08a',spots:[[K,.33,.35,.05,.4],[K,.46,-.4,.06,.45],[K,.62,.2,.05,.45],[K,.77,-.2,.04,.4]]}
+  bekko  :{name:'Bekko',  base:'#ee5a2a',fin:'#ffb08a',spots:[[K,.33,.35,.05,.4],[K,.46,-.4,.06,.45],[K,.62,.2,.05,.45],[K,.77,-.2,.04,.4]]},
+  platinum:{name:'Platinum',base:'#e9eef4',fin:'#ffffff',scale:'rgba(110,130,165,.4)',spots:[['#ffffff',.14,0,.12,.6]]},
+  goshiki:{name:'Goshiki',base:'#aeb7c6',fin:'#f3ece6',scale:'rgba(18,22,48,.7)',spots:[[C,.1,0,.1,.7],[R,.26,.1,.09,.85],[R,.5,-.2,.1,.9],[R,.72,.2,.06,.8]]},
+  kumonryu:{name:'Kumonryu',base:'#f4f1ea',fin:'#4a4d59',spots:[[K,.12,.55,.08,.5],[K,.3,-.5,.13,.75],[K,.5,.6,.12,.7],[K,.68,-.5,.09,.8],[K,.82,.3,.05,.6]]},
+  dragon:{name:'Dragon',base:'#17866a',fin:'#ffc43a',scale:'rgba(255,226,130,.6)',dragon:true,spots:[['#0f6b57',.2,0,.14,.55],['#0f6b57',.6,0,.16,.5]]}
 };
 const BALLS={yuzu:{name:'Yuzu'},temari:{name:'Temari'},lotus:{name:'Lotus'},glass:{name:'Glass'}};
-const DEF={pond:'noon',ball:'yuzu',koi0:'kohaku',koi1:'showa',players:'1',level:'medium',pads:'2',goal:'7',buzz:'on',speed:100,len:130,sound:true};
+const DEF={pond:'noon',ball:'yuzu',koi0:'kohaku',koi1:'showa',players:'1',level:'medium',pads:'2',treats:'on',visitors:'on',goal:'7',buzz:'on',speed:100,len:130,sound:true};
 const pick=o=>Object.entries(o).map(([v,x])=>[v,x.name]);
 const GROUPS={
-  pond:['Pond',pick(PONDS),4,1], ball:['Ball',pick(BALLS),4,1],
-  koi0:['Your koi',pick(KOI),3,1], koi1:['Opponent',pick(KOI),3,1],
+  pond:['Pond',pick(PONDS),3,1], ball:['Ball',pick(BALLS),4,1],
+  koi0:['Your koi',pick(KOI),5,1], koi1:['Opponent',pick(KOI),5,1],
   players:['Players',[['1','One'],['2','Two']],2],
   level:['Difficulty',[['easy','Easy'],['medium','Medium'],['hard','Hard']],3],
   pads:['Lily pads',[['0','None'],['2','Two'],['4','Four']],3],
+  treats:['Pond treats',[['on','On'],['off','Off']],2],
+  visitors:['Pond visitors',[['on','On'],['off','Off']],2],
   goal:['First to',[['5','5'],['7','7'],['11','11']],3],
   buzz:['Vibration',[['on','On'],['off','Off']],2]
 };
+/* ---------- records: matches against the computer ---------- */
+const RKEY='koi-rally-records',LEVELS=['easy','medium','hard'];
+function cleanRec(o){
+  const n=v=>Number.isSafeInteger(v)&&v>0?v:0;o=o&&typeof o==='object'?o:{};
+  const streak=n(o.streak);return{rally:n(o.rally),wins:Object.fromEntries(LEVELS.map(l=>[l,n(o.wins?.[l])])),streak,best:max(n(o.best),streak),gate:min(n(o.gate),5)};
+}
+let REC=cleanRec();
+try{REC=cleanRec(JSON.parse(localStorage.getItem(RKEY)))}catch(e){}
+const saveRec=()=>{try{localStorage.setItem(RKEY,JSON.stringify(REC))}catch(e){}};
+/* this match: whether it has had one player all along, the easiest level it was played at, its longest rally, the one to beat, and the points a win needs */
+let solo=false,easiest=1,longest=0,toBeat=0,target=0;
+/* called whenever play starts or goes on, so that changing settings half-way can't earn a harder win */
+function witness(){solo&&=G.players==='1';easiest=min(easiest,LEVELS.indexOf(G.level))}
+function showRec(){for(const k of['rally','streak','best'])$('r-'+k).textContent=REC[k];for(const l of LEVELS)$('r-'+l).textContent=REC.wins[l];$('r-gate').textContent=REC.gate+' of 5'}
+/* another tab has saved records: take them over, or this one would write its older ones back */
+addEventListener('storage',e=>{
+  if(e.key!==RKEY)return;
+  try{REC=cleanRec(JSON.parse(e.newValue))}catch(e){}
+  if(solo)REC.rally=max(REC.rally,longest);showRec();sync();
+});
+
+/* ---------- things to unlock: what is earned follows from the records ---------- */
+const total=()=>LEVELS.reduce((n,l)=>n+REC.wins[l],REC.gate);
+/* what to do, whether it is done, and how far along you are */
+const LOCKS={
+  dragon:['pass the Dragon Gate',()=>REC.gate>=5],
+  platinum:['keep a rally going for 30 hits',()=>REC.rally>=30,()=>`Your best is ${REC.rally}.`],
+  goshiki:['win a match on Hard',()=>REC.wins.hard>0],
+  kumonryu:['win five matches in a row',()=>REC.best>=5,()=>`Your best is ${REC.best}.`],
+  sakura:['win 10 matches',()=>total()>=10,()=>`You have ${total()}.`],
+  lantern:['beat Sora in Dragon Gate',()=>REC.gate>=3]
+};
+const unlocked=id=>!LOCKS[id]||LOCKS[id][1]();
+const told=new Set(Object.keys(LOCKS).filter(unlocked)); /* already unlocked, so not news */
+function news(){
+  const fresh=Object.keys(LOCKS).filter(id=>unlocked(id)&&!told.has(id));fresh.forEach(id=>told.add(id));
+  return fresh.length?'\nUnlocked: '+fresh.map(id=>PONDS[id]?PONDS[id].name+' pond':KOI[id].name+' koi').join(', '):'';
+}
+
 const KEY='koi-rally';
 function clean(o){
   const s={...DEF};
   if(o&&typeof o==='object'){
-    for(const g in GROUPS) if(GROUPS[g][1].some(x=>x[0]===o[g])) s[g]=o[g];
+    for(const g in GROUPS) if(GROUPS[g][1].some(x=>x[0]===o[g])&&unlocked(o[g])) s[g]=o[g];
     if(+o.speed) s.speed=clamp(+o.speed,60,170);
     if(+o.len) s.len=clamp(+o.len,80,210);
     if(typeof o.sound==='boolean') s.sound=o.sound;
@@ -199,26 +254,19 @@ let S={...DEF};
 try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
-/* ---------- records: matches against the computer ---------- */
-const RKEY='koi-rally-records',LEVELS=['easy','medium','hard'];
-function cleanRec(o){
-  const n=v=>Number.isSafeInteger(v)&&v>0?v:0;o=o&&typeof o==='object'?o:{};
-  const streak=n(o.streak);return{rally:n(o.rally),wins:Object.fromEntries(LEVELS.map(l=>[l,n(o.wins?.[l])])),streak,best:max(n(o.best),streak)};
-}
-let REC=cleanRec();
-try{REC=cleanRec(JSON.parse(localStorage.getItem(RKEY)))}catch(e){}
-const saveRec=()=>{try{localStorage.setItem(RKEY,JSON.stringify(REC))}catch(e){}};
-/* this match: whether it has had one player all along, the easiest level it was played at, its longest rally, the one to beat, and the points a win needs */
-let solo=false,easiest=1,longest=0,toBeat=0,target=0;
-/* called whenever play starts or goes on, so that changing settings half-way can't earn a harder win */
-function witness(){solo&&=S.players==='1';easiest=min(easiest,LEVELS.indexOf(S.level))}
-function showRec(){for(const k of['rally','streak','best'])$('r-'+k).textContent=REC[k];for(const l of LEVELS)$('r-'+l).textContent=REC.wins[l]}
-/* another tab has saved records: take them over, or this one would write its older ones back */
-addEventListener('storage',e=>{
-  if(e.key!==RKEY)return;
-  try{REC=cleanRec(JSON.parse(e.newValue))}catch(e){}
-  if(solo)REC.rally=max(REC.rally,longest);showRec();
-});
+/* ---------- Dragon Gate: five rivals in a row, each with its own rules ---------- */
+/* skill is as in LEVEL. edge: how far from its middle a rival tries to hit the ball, for sharper angles */
+const RIVALS=[
+  {name:'Mochi',about:'Gentle, and in no hurry',skill:[250,105,.3],set:{koi1:'tancho',pond:'noon',pads:'0',speed:85}},
+  {name:'Goma',about:'Very fast, but careless',skill:[700,88,.4],set:{koi1:'bekko',pond:'dusk',pads:'2',speed:100}},
+  {name:'Sora',about:'Steady, and rarely misses',skill:[400,58,.5],set:{koi1:'asagi',pond:'frost',pads:'2',speed:100}},
+  {name:'Kage',about:'Hits with head and tail for sharp angles',skill:[660,12,.45],edge:.72,set:{koi1:'showa',pond:'moon',pads:'2',speed:115}},
+  {name:'Tatsu',about:'Quick, exact, and likes a fast ball',skill:[760,22,.6],set:{koi1:'ogon',pond:'dusk',pads:'4',speed:125}}
+];
+let climb=null; /* {at} is the rival you face */
+/* the rules in force: your settings, or during a climb your settings with the rival's on top */
+let G=S;
+const govern=()=>{G=climb?{...S,players:'1',goal:'5',len:130,treats:'off',visitors:'off',...RIVALS[climb.at].set}:S};
 
 /* ---------- drawing ---------- */
 const prof=u=>u<.3?Math.sqrt(max(0,1-((.3-u)/.3)**2)):1-((u-.3)/.6)**1.6*.8;
@@ -247,6 +295,12 @@ function drawKoi(c,x,y,L,id,face,ph,amp,bend,flat){
     c.lineCap='round';c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2.6;c.beginPath();for(let u=.16;u<.6;u+=.05)c.lineTo(X(u)-HW*.52*prof(u),Y(u));c.stroke();
     c.strokeStyle=k.fin;c.lineWidth=4.5;c.beginPath();for(let u=.36;u<.68;u+=.04)c.lineTo(X(u),Y(u));c.stroke();
     c.strokeStyle='rgba(10,20,50,.25)';c.lineWidth=1.2;c.beginPath();for(let u=.36;u<.68;u+=.04)c.lineTo(X(u)+2,Y(u));c.stroke();
+    if(k.dragon){
+      c.fillStyle='#ff7a2e';for(let u=.2;u<.84;u+=.075){const w=5.5*(1-u*.5);c.beginPath();c.moveTo(X(u)-w,Y(u));c.lineTo(X(u+.07),Y(u+.085));c.lineTo(X(u)+w,Y(u));c.fill()}
+      c.strokeStyle='#ffe08a';for(const d of[-1,1]){const hx=X(.14)+d*7,hy=Y(.14);
+        c.lineWidth=3.6;c.beginPath();c.moveTo(hx,hy);c.quadraticCurveTo(hx+d*9,hy+3,hx+d*11,hy+17);c.moveTo(hx+d*7,hy+5);c.lineTo(hx+d*15,hy+7);c.stroke();
+        c.lineWidth=2;c.beginPath();c.moveTo(X(0)+d*5,Y(.02));c.bezierCurveTo(X(0)+d*20,Y(0)-14,X(0)+d*26,Y(0)+8+sin(ph)*3,X(0)+d*31,Y(0)-4+sin(ph+1)*4);c.stroke()}
+    }
     for(const d of[-1,1]){const u=.1,ux=X(u)+d*HW*.62,uy=Y(u);
       c.fillStyle='#fff';c.beginPath();c.arc(ux,uy,3.7,0,TAU);c.fill();c.fillStyle='#111';c.beginPath();c.arc(ux+d*.6,uy-.6,2.4,0,TAU);c.fill();
       c.strokeStyle=k.fin;c.lineWidth=1.8;c.beginPath();c.moveTo(X(0)+d*4,Y(.01));c.quadraticCurveTo(X(0)+d*9,Y(0)-5,X(0)+d*11,Y(0)-1);c.stroke()}
@@ -292,7 +346,7 @@ const TILE=(()=>{const n=256,cv=document.createElement('canvas');cv.width=cv.hei
     const i=(y*n+x)*4;im.data[i+3]=255*max(0,1-(Math.sqrt(b)-Math.sqrt(a))/15)**2.2}
   c.putImageData(im,0,0);return cv})();
 let light=null;
-function tint(){const t=document.createElement('canvas');t.width=t.height=256;const c=t.getContext('2d');c.drawImage(TILE,0,0);c.globalCompositeOperation='source-in';c.fillStyle=`rgb(${PONDS[S.pond].light})`;c.fillRect(0,0,256,256);return t}
+function tint(){const t=document.createElement('canvas');t.width=t.height=256;const c=t.getContext('2d');c.drawImage(TILE,0,0);c.globalCompositeOperation='source-in';c.fillStyle=`rgb(${PONDS[G.pond].light})`;c.fillRect(0,0,256,256);return t}
 
 /* ---------- pond geometry ---------- */
 const cv=$('pond'),ctx=cv.getContext('2d'),bg=document.createElement('canvas'),bx=bg.getContext('2d');
@@ -313,7 +367,7 @@ let px=1,safe=[0,0],room=0; /* screen pixels per unit, cut-outs at the bottom an
 let slide=0,push=0; /* how far up the settings panel is, from 0 to 1, and how fast it is moving */
 /* fits the pond into the space the settings panel leaves. Cheap enough to run on every frame of the slide */
 function stretch(){
-  const nw=full-(tall?slide*room/px:0);ball.x*=nw/W;W=nw;
+  const nw=full-(tall?slide*room/px:0);for(const b of balls())b.x*=nw/W;W=nw;
   ends=tall?[safe[0]*(1-slide),safe[1]].map(p=>PX+max(p,12)/px):[PX,PX]; /* 12px clears rounded corners. The panel covers a cut-out at the bottom */
   drift(); /* lily pads sit at fractions of the pond's length, and nothing else moves them while paused */
   if(ball.sp>0)pace(); /* ball speed depends on pond length */
@@ -330,14 +384,14 @@ function glide(dt){
   stretch();
 }
 function scene(){
-  const p=PONDS[S.pond];bx.setTransform(1,0,0,1,0,0);
+  const p=PONDS[G.pond];bx.setTransform(1,0,0,1,0,0);
   const g=bx.createLinearGradient(0,0,bg.width*.5,bg.height);g.addColorStop(0,p.w1);g.addColorStop(1,p.w2);bx.fillStyle=g;bx.fillRect(0,0,bg.width,bg.height);
   view(bx,full);let sd=91;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
   bx.fillStyle=p.deep;for(let i=0;i<70;i++){bx.globalAlpha=.05+rnd()*.09;bx.beginPath();bx.ellipse(rnd()*full,rnd()*H,8+rnd()*26,6+rnd()*15,rnd()*3,0,TAU);bx.fill()}
   bx.globalAlpha=1;light=ctx.createPattern(tint(),'repeat');
 }
 function stones(c){ /* on phones they start further out, to show behind the panel's round corners */
-  const p=PONDS[S.pond];let sd=37;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  const p=PONDS[G.pond];let sd=37;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
   for(const top of[1,0]){const list=[];for(let x=tall?-60:-20;x<W+30;){const w=44+rnd()*58;list.push([x,w,EDGE*(.86+rnd()*.3),Math.floor(rnd()*3)]);x+=w-3}
     c.fillStyle='rgba(0,20,40,.28)';for(const[x,w,h]of list){c.beginPath();c.roundRect(x+shX,(top?-22:H-h)+shY*.8,w,h+22,16);c.fill()}
     for(const[x,w,h,k]of list){const y=top?-22:H-h;c.fillStyle=p.stone[k];c.beginPath();c.roundRect(x,y,w,h+22,15);c.fill();
@@ -345,20 +399,20 @@ function stones(c){ /* on phones they start further out, to show behind the pane
 }
 
 /* ---------- scenery: each pond's own drifting bits. For looks only, so it never touches the game's dice ---------- */
-const LIFE={noon:['petal',13],dusk:['leaf',11],moon:['firefly',18],frost:['snow',24]};
+const LIFE={noon:['petal',13],dusk:['leaf',11],moon:['firefly',18],frost:['snow',24],sakura:['petal',24],lantern:['lantern',7]};
 const LEAF=['#ffb45e','#e0592f','#f3d27a'];
 let motes=[],seed=53;
 const chance=()=>(seed=seed*16807%2147483647)/2147483647;
 /* x is a fraction of the pond's length, like the lily pads. t runs from 0 to 1 over its life of `life` seconds */
 function mote(kind,t=0){
-  const air=kind==='firefly'||kind==='snow',a=chance()*TAU,v=kind==='snow'?16:kind==='firefly'?20:11;
+  const air=kind==='firefly'||kind==='snow',a=chance()*TAU,v={snow:16,firefly:20,lantern:7}[kind]||11;
   return{kind,t,x:chance(),y:EDGE+22+chance()*(H-2*EDGE-44),vx:air?cos(a)*v:-v*(.6+chance()*.8),vy:air?sin(a)*v:(chance()-.5)*8,
     a:chance()*TAU,spin:(chance()-.5)*.5,s:.75+chance()*.5,life:kind==='snow'?3+chance()*3:12+chance()*9,tone:Math.floor(chance()*3)};
 }
 function flutter(dt){
   if(calm.matches){motes=[];return}
   if(mode==='pause')dt=0; /* a change of pond still shows */
-  const[kind,n]=LIFE[S.pond];
+  const[kind,n]=LIFE[G.pond];
   if(motes[0]?.kind!==kind)motes=Array.from({length:n},()=>mote(kind,chance()));
   motes=motes.map(m=>{
     m.t+=dt/m.life;m.a+=m.spin*dt;
@@ -378,6 +432,11 @@ function drawMotes(c,air){
       const fall=min(1,m.t/.82),r=(6.5-3.5*fall)*m.s;
       if(fall<1){c.globalAlpha=min(1,m.t*8)*.85;c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
       else{const e=(m.t-.82)/.18;c.globalAlpha=.5*(1-e);c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(x,y,3+11*e,0,TAU);c.stroke()}
+    }else if(m.kind==='lantern'){
+      const l=11*m.s;c.save();c.translate(x,y);c.fillStyle='#ffb04a';
+      c.globalAlpha=show*.1;c.beginPath();c.arc(0,0,l*3.1,0,TAU);c.fill();c.globalAlpha=show*.16;c.beginPath();c.arc(0,0,l*2,0,TAU);c.fill();
+      c.rotate(m.a);c.globalAlpha=show;c.fillStyle='#7a2f22';c.fillRect(-l-2,-l-2,l*2+4,l*2+4);c.fillStyle='#ff9d3c';c.fillRect(-l,-l,l*2,l*2);
+      c.fillStyle='#ffe2a0';c.beginPath();c.arc(0,0,l*(.5+.06*sin(m.t*90)),0,TAU);c.fill();c.restore();
     }else{
       const leaf=m.kind==='leaf',l=(leaf?14:10)*m.s,w=l*(leaf?.46:.62);
       c.save();c.translate(x,y);
@@ -393,24 +452,124 @@ function drawMotes(c,air){
 }
 
 /* ---------- game ---------- */
-const ball={x:500,y:H/2,vx:0,vy:0,sp:0,rot:0,wait:1};
-const fish=[0,1].map(()=>({y:H/2,v:0,ph:random()*6,bend:0,to:null,aim:H/2,err:0}));
+const ball={x:500,y:H/2,vx:0,vy:0,sp:0,rot:0,wait:1,up:1,hits:0,by:-1}; /* by is the koi that hit it last */
+let extras=[]; /* more balls, from the second yuzu treat. A serve waits until they are gone */
+const one=[ball],balls=()=>extras.length?[ball,...extras]:one;
+const fish=[0,1].map(()=>({y:H/2,v:0,ph:random()*6,bend:0,to:null,aim:H/2,err:0,long:0,grow:0})); /* long: seconds left of the long koi treat */
 let score=[0,0],mode='menu',time=0,rings=[],petals=[],pads=[],drip=0,held={},side=1;
 /* computer player: swim speed, aiming error, how much that error grows with each hit of a rally */
 const LEVEL={easy:[270,95,.3],medium:[400,62,.5],hard:[640,30,.85]};
-const L=()=>+S.len;
-function setPads(){const n=+S.pads;pads=[[.5,.27],[.5,.73],[.33,.5],[.67,.5]].slice(0,n).map((p,i)=>({fx:p[0],fy:p[1],r:n>2?34:40,a:i*1.7,hit:0,i}))}
-const TOP=1250,base=()=>430*S.speed/100*clamp(W/1000,.8,1.5);
-function pace(){const n=min(base()*ball.up,TOP),m=n/ball.sp;ball.vx*=m;ball.vy*=m;ball.sp=n} /* after the speed setting or pond length changes */
-function serve(d){side=d;Object.assign(ball,{x:W/2,y:H/2,vx:0,vy:0,rot:0,wait:.9,up:1,hits:0,sp:base()});fish.forEach(f=>f.err=random()*2-1)}
+const lenOf=i=>+G.len*(1+.35*fish[i].grow);
+function setPads(){const n=+G.pads;pads=[[.5,.27],[.5,.73],[.33,.5],[.67,.5]].slice(0,n).map((p,i)=>({fx:p[0],fy:p[1],r:n>2?34:40,a:i*1.7,hit:0,i}))}
+const TOP=1250,base=()=>430*G.speed/100*clamp(W/1000,.8,1.5);
+function pace(){for(const b of balls()){const n=min(base()*b.up,TOP),m=n/b.sp;b.vx*=m;b.vy*=m;b.sp=n}} /* after the speed setting or pond length changes */
+function serve(d){side=d;extras=[];Object.assign(ball,{x:W/2,y:H/2,vx:0,vy:0,rot:0,wait:.9,up:1,hits:0,by:-1,sp:base()});fish.forEach(f=>f.err=random()*2-1)}
 function ring(x,y,r,a){if(rings.length<70)rings.push({x,y,r,a,t:0})}
-function step(dt){
-  time+=dt;const auto=mode==='menu',len=L();
+/* back to the ball's own speed, and never so steep that it hardly gets anywhere */
+function steady(b){const low=b.sp*.42;if(abs(b.vx)<low)b.vx=low*(sign(b.vx)||1);const m=b.sp/hypot(b.vx,b.vy);b.vx*=m;b.vy*=m}
+/* off something round. Says whether the ball bounced */
+function bounce(b,x,y,r){
+  const dx=b.x-x,dy=b.y-y,d=hypot(dx,dy)||1;if(d>=r+BR)return false;
+  const nx=dx/d,ny=dy/d,dot=b.vx*nx+b.vy*ny;b.x=x+nx*(r+BR);b.y=y+ny*(r+BR);if(dot>=0)return false;
+  b.vx-=2*dot*nx;b.vy-=2*dot*ny;steady(b);ring(x,y,95,.7);blip(210,330,.13,.16);fish.forEach(f=>f.err*=.8);return true;
+}
+
+/* ---------- pond treats: float by now and then, for the koi whose ball touches them ---------- */
+const TREATS={long:'Long koi',calm:'Calm water',twin:'Second ball'},TR=23;
+let treat=null,treatIn=8,notes=[]; /* notes are the words that float up from a treat */
+function offer(kind=pickOne(extras.length?['long','calm']:Object.keys(TREATS))){
+  let x,y,tries=0;do{x=.3+random()*.4;y=EDGE+60+random()*(H-2*EDGE-120)}while(++tries<20&&pads.some(p=>hypot(p.x-x*W,p.y-y)<p.r+55));
+  treat={kind,x,y,t:0};
+}
+function eat(b){
+  const{kind,x,y}=treat;treat=null;treatIn=8+random()*6;
+  if(kind==='long')fish[b.by].long=8;
+  else if(kind==='calm'){for(const q of balls())q.up=1;pace()}
+  else{const e={...b,vy:b.vy-sign(b.vy||1)*b.sp*.7,hits:0};steady(e);extras.push(e)}
+  notes.push({x:x*W,y,text:TREATS[kind],t:0});ring(x*W,y,120,1);ring(x*W,y,70,1);blip(620,1240,.25,.18);
+}
+/* ---------- pond visitors: a duck, a frog or a current, for a while ---------- */
+let visitor=null,visitIn=20;
+const pickOne=a=>a[Math.floor(random()*a.length)];
+function arrive(kind=pickOne(pads.length>1?['duck','frog','current']:['duck','current'])){
+  const dir=random()<.5?-1:1;
+  if(kind==='duck')visitor={kind,dir,x:.38+random()*.24,y:dir>0?-40:H+40,t:0};
+  else if(kind==='frog'){const p=Math.floor(random()*pads.length);visitor={kind,t:0,pad:p,from:[pads[p].fx,dir>0?-30:H+30],leap:0}}
+  else visitor={kind,dir,t:0};
+}
+/* where the frog is, and how high in its jump from 0 to 1 */
+function frogAt(v){const p=v.pad<0?{x:v.from[0]*W,y:v.home}:pads[v.pad],k=min(1,v.leap),x=v.from[0]*W;return[x+(p.x-x)*k,v.from[1]+(p.y-v.from[1])*k,k<1?sin(k*Math.PI):0]}
+const pull=v=>clamp(min(v.t-.8,5.8-v.t)*2,0,1); /* a current shows for a moment before it pulls */
+const swimming=v=>v.y>EDGE+62&&v.y<H-EDGE-62; /* near a bank the duck lets the ball pass, or it could wedge it in */
+function visit(dt){
+  const v=visitor;if(!v){if((visitIn-=dt)<=0)arrive();return}
+  v.t+=dt;let gone=false;
+  if(v.kind==='duck'){const was=v.t%.45;v.y+=v.dir*62*dt;if(was<dt)ring(v.x*W,v.y,46,.5);gone=v.dir>0?v.y>H+45:v.y<-45}
+  else if(v.kind==='current')gone=v.t>5.8;
+  else{
+    if(v.pad>=0&&!pads[v.pad])gone=true;
+    else{
+      if(v.leap<1){v.leap+=dt/.55;if(v.leap>=1&&v.pad>=0){pads[v.pad].hit=1;ring(pads[v.pad].x,pads[v.pad].y,70,.6)}}
+      if(v.pad>=0&&v.leap>=1&&v.t>14){const p=pads[v.pad];Object.assign(v,{from:[p.x/W,p.y],pad:-1,leap:0,home:p.y<H/2?-30:H+30})}
+      gone=v.pad<0&&v.leap>=1;
+    }
+  }
+  if(gone){visitor=null;visitIn=20+random()*10}
+}
+function kick(b){ /* the frog knocks the ball off to one side and jumps to another pad */
+  const v=visitor,p=pads[v.pad],q=(random()<.5?-1:1)*(.25+random()*.35),x=b.vx;
+  b.vx=x*cos(q)-b.vy*sin(q);b.vy=x*sin(q)+b.vy*cos(q);steady(b);
+  Object.assign(v,{from:[p.x/W,p.y],pad:(v.pad+1+Math.floor(random()*(pads.length-1)))%pads.length,leap:0});blip(180,420,.16,.2);
+}
+function newPond(){extras=[];treat=visitor=null;treatIn=8;visitIn=20;notes=[];fish.forEach(f=>f.long=f.grow=0)}
+
+/* the computer's swim speed and where it wants to be */
+function think(f,i,len,auto){
+  const[sp,er,tire]=auto?LEVEL.hard:climb?RIVALS[climb.at].skill:LEVEL[G.level];let b=null,t=0,goal=H/2;
+  for(const q of balls())if(i?q.vx>0:q.vx<0){const s=(i?W-ends[1]-q.x:q.x-ends[0])/max(60,abs(q.vx));if(!b||s<t){b=q;t=s}} /* the ball that gets here first */
+  if(b){let y=b.y+b.vy*t;const lo=EDGE+BR,hi=H-EDGE-BR,sp2=hi-lo;y=((y-lo)%(2*sp2)+2*sp2)%(2*sp2);goal=lo+(y>sp2?2*sp2-y:y)+f.err*(er+len*.25+tire*b.hits*len/130);
+    if(climb&&!auto)goal+=sign(f.err)*(RIVALS[climb.at].edge||0)*len*.32}
+  return[sp,b,goal];
+}
+/* one ball, for a moment */
+function fly(b,dt){
+  if(visitor?.kind==='current'){b.vy+=visitor.dir*210*pull(visitor)*dt;steady(b)}
+  b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vx*dt/BR*.35;
+  if(b.y<EDGE+BR&&b.vy<0||b.y>H-EDGE-BR&&b.vy>0){b.vy*=-1;ring(b.x,b.y,60,.6);blip(300,190,.09,.1);splash(800,.16)}
   fish.forEach((f,i)=>{
-    let v=0;
-    if(auto||(i===1&&S.players==='1')){
-      const[sp,er,tire]=LEVEL[auto?'hard':S.level],coming=i?ball.vx>0:ball.vx<0;let goal=H/2;
-      if(coming){const t=(i?W-ends[1]-ball.x:ball.x-ends[0])/max(60,abs(ball.vx));let y=ball.y+ball.vy*t;const lo=EDGE+BR,hi=H-EDGE-BR,sp2=hi-lo;y=((y-lo)%(2*sp2)+2*sp2)%(2*sp2);goal=lo+(y>sp2?2*sp2-y:y)+f.err*(er+len*.25+tire*ball.hits*len/130)}
+    const s=i?-1:1,x=i?W-ends[1]:ends[0],gap=(b.x-x)*s,len=lenOf(i);
+    if(b.vx*s<0&&gap<BR+15&&gap>-16&&abs(b.y-f.y)<len/2+BR*.8){
+      const q=clamp((b.y-f.y)/(len/2),-1,1),a=q*.95;b.hits++;b.by=i;if(solo&&mode==='play'){longest=max(longest,b.hits);REC.rally=max(REC.rally,longest)}b.up=min(b.up*1.045,TOP/base());b.sp=base()*b.up;
+      b.vx=cos(a)*b.sp*s;b.vy=sin(a)*b.sp+f.v*.1;b.x=x+s*(BR+15);f.bend=(i?1:-1)*(i?-1:1)*11;
+      fish[1-i].err=random()*2-1;ring(b.x,b.y,110,.95);ring(b.x,b.y,64,.8);blip(520+b.sp*.35,250,.16,.22);splash(1500,.3);
+      if(i===0||G.players==='2')buzz('hit'); /* the computer's hits stay still */
+    }
+  });
+  pads.forEach((p,i)=>{if(bounce(b,p.x,p.y,p.r)){p.hit=1;if(visitor?.kind==='frog'&&visitor.pad===i&&visitor.leap>=1)kick(b)}});
+  if(visitor?.kind==='duck'&&swimming(visitor))bounce(b,visitor.x*W,visitor.y,27);
+  if(treat&&b.by>=0&&hypot(b.x-treat.x*W,b.y-treat.y)<TR+BR)eat(b);
+}
+const lost=b=>b.x<-30||b.x>W+30;
+/* a ball has gone out. Says whether that ended the match */
+function out(b){
+  const w=b.x<0?1:0;ring(clamp(b.x,0,W),b.y,260,1);ring(clamp(b.x,0,W),b.y,170,1);
+  if(mode==='play'){
+    score[w]++;$('live').textContent=score.join(' to ');if(solo&&longest>=REC.rally)saveRec();blip(w&&G.players==='1'?260:440,w&&G.players==='1'?150:880,.4,.22);buzz('point');
+    if(!calm.matches)for(let i=0;i<26;i++)petals.push({x:w?W*.75:W*.25,y:H/2,vx:(random()-.5)*560,vy:(random()-.5)*560,a:random()*6,s:7+random()*8,t:0});
+    if(score[w]>=+G.goal){serve(1);finish(w);return true}
+  }
+  if(b!==ball)extras.splice(extras.indexOf(b),1);
+  else if(extras.length)Object.assign(ball,extras.pop()); /* the other ball plays on as the main one */
+  else serve(w?-1:1);
+  return false;
+}
+function step(dt){
+  time+=dt;const auto=mode==='menu';
+  fish.forEach((f,i)=>{
+    if(f.long>0||f.grow>0){f.long-=dt;f.grow+=((f.long>0?1:0)-f.grow)*min(1,dt*7);if(f.long<=0&&f.grow<.004)f.grow=f.long=0}
+    const len=lenOf(i);let v=0;
+    if(auto||(i===1&&G.players==='1')){
+      const[sp,coming,goal]=think(f,i,len,auto);
       f.aim+=(goal-f.aim)*min(1,dt*7);const d=f.aim-f.y;v=clamp(d*9,-sp,sp)*(coming?1:.5);
     }else{
       const k=(held['d'+i]?1:0)-(held['u'+i]?1:0);
@@ -419,35 +578,54 @@ function step(dt){
     f.v+=(v-f.v)*min(1,dt*22);f.y=clamp(f.y+f.v*dt,EDGE+len/2,H-EDGE-len/2);
     f.ph+=dt*(4+min(abs(f.v),700)*.022);f.bend*=1-min(1,dt*9);
   });
-  if(ball.wait>0){ball.wait-=dt;if(ball.wait<=0){const a=(random()*.7+.12)*(random()<.5?-1:1);ball.vx=cos(a)*ball.sp*side;ball.vy=sin(a)*ball.sp;ring(ball.x,ball.y,60,.7)}return}
-  ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.rot+=ball.vx*dt/BR*.35;
-  drip+=dt;if(drip>.085){drip=0;ring(ball.x,ball.y,34,.38)}
-  if(ball.y<EDGE+BR&&ball.vy<0||ball.y>H-EDGE-BR&&ball.vy>0){ball.vy*=-1;ring(ball.x,ball.y,60,.6);blip(300,190,.09,.1);splash(800,.16)}
-  fish.forEach((f,i)=>{
-    const s=i?-1:1,x=i?W-ends[1]:ends[0],gap=(ball.x-x)*s;
-    if(ball.vx*s<0&&gap<BR+15&&gap>-16&&abs(ball.y-f.y)<len/2+BR*.8){
-      const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.hits++;if(solo&&mode==='play'){longest=max(longest,ball.hits);REC.rally=max(REC.rally,longest)}ball.up=min(ball.up*1.045,TOP/base());ball.sp=base()*ball.up;
-      ball.vx=cos(a)*ball.sp*s;ball.vy=sin(a)*ball.sp+f.v*.1;ball.x=x+s*(BR+15);f.bend=(i?1:-1)*(i?-1:1)*11;
-      fish[1-i].err=random()*2-1;ring(ball.x,ball.y,110,.95);ring(ball.x,ball.y,64,.8);blip(520+ball.sp*.35,250,.16,.22);splash(1500,.3);
-      if(i===0||S.players==='2')buzz('hit'); /* the computer's hits stay still */
-    }
-  });
-  for(const p of pads){const dx=ball.x-p.x,dy=ball.y-p.y,d=hypot(dx,dy)||1;p.hit*=1-min(1,dt*7);
-    if(d<p.r+BR){const nx=dx/d,ny=dy/d,dot=ball.vx*nx+ball.vy*ny;ball.x=p.x+nx*(p.r+BR);ball.y=p.y+ny*(p.r+BR);
-      if(dot<0){ball.vx-=2*dot*nx;ball.vy-=2*dot*ny;const low=ball.sp*.42;if(abs(ball.vx)<low)ball.vx=low*(sign(ball.vx)||1);const m=ball.sp/hypot(ball.vx,ball.vy);ball.vx*=m;ball.vy*=m;p.hit=1;ring(p.x,p.y,95,.7);blip(210,330,.13,.16);fish.forEach(f=>f.err*=.8)}}}
-  if(ball.x<-30||ball.x>W+30){
-    const w=ball.x<0?1:0;ring(clamp(ball.x,0,W),ball.y,260,1);ring(clamp(ball.x,0,W),ball.y,170,1);
-    if(mode==='play'){
-      score[w]++;$('live').textContent=score.join(' to ');if(solo&&longest>=REC.rally)saveRec();blip(w&&S.players==='1'?260:440,w&&S.players==='1'?150:880,.4,.22);buzz('point');
-      if(!calm.matches)for(let i=0;i<26;i++)petals.push({x:w?W*.75:W*.25,y:H/2,vx:(random()-.5)*560,vy:(random()-.5)*560,a:random()*6,s:7+random()*8,t:0});
-      if(score[w]>=+S.goal){serve(1);return finish(w)}
-    }
-    serve(w?-1:1);
+  for(const p of pads)p.hit*=1-min(1,dt*7);
+  if(mode==='play'){
+    if(G.treats!=='on')treat=null;else if(treat){if((treat.t+=dt)>10){treat=null;treatIn=8+random()*6}}else if((treatIn-=dt)<=0)offer();
+    if(G.visitors==='on')visit(dt);else visitor=null;
   }
+  if(ball.wait>0){ball.wait-=dt;if(ball.wait<=0){const a=(random()*.7+.12)*(random()<.5?-1:1);ball.vx=cos(a)*ball.sp*side;ball.vy=sin(a)*ball.sp;ring(ball.x,ball.y,60,.7)}return}
+  drip+=dt;const drop=drip>.085;if(drop)drip=0;
+  for(const b of balls()){fly(b,dt);if(drop)ring(b.x,b.y,34,.38)}
+  for(let b;b=balls().find(lost);)if(out(b))return;
 }
 function drift(){for(const p of pads){p.x=W*p.fx+cos(time*.5+p.i*2)*W*.02;p.y=H*p.fy+sin(time*.6+p.i*1.8)*26;p.rot=p.a+time*.12*(p.i%2?1:-1)}}
+/* words and pictures in the pond stand upright on phones too */
+const upright=(c,x,y)=>{c.translate(x,y);if(tall)c.rotate(Math.PI/2)};
+function drawTreat(c,x,y,q){
+  const r=TR*min(1,q.t*4)*(1+.05*sin(time*4));if(q.t>7.5&&sin(q.t*16)<-.2)return; /* flickers before it goes */
+  c.save();upright(c,x,y+sin(time*2)*4);
+  c.globalAlpha=.3;c.fillStyle='#001932';c.beginPath();c.arc(tall?7:5,7,r,0,TAU);c.fill();
+  c.globalAlpha=.94;c.fillStyle='#fffaf0';c.beginPath();c.arc(0,0,r,0,TAU);c.fill();c.globalAlpha=1;c.strokeStyle='#ffc62e';c.lineWidth=4;c.stroke();
+  c.scale(r/TR,r/TR);
+  if(q.kind==='long'){c.rotate(Math.PI/4);c.scale(.29,.29);drawKoi(c,0,-8,130,'kohaku',1,1,5,0)}
+  else if(q.kind==='twin'){drawBall(c,-6,-4,8,G.ball,0);drawBall(c,7,5,8,G.ball,.5)}
+  else{c.strokeStyle='#1c7f96';c.lineWidth=3.4;c.lineCap='round';for(const y of[-7,0,7]){c.beginPath();c.moveTo(-12,y);c.bezierCurveTo(-6,y-6,-2,y-6,0,y);c.bezierCurveTo(2,y+6,6,y+6,12,y);c.stroke()}}
+  c.restore();
+}
+function drawVisitor(c,v){
+  if(v.kind==='current'){ /* streaks that run the way it pulls */
+    c.strokeStyle='#fff';c.lineCap='round';const k=min(1,v.t*1.6,(5.8-v.t)*1.6),span=H-2*EDGE;
+    for(let i=0;i<22;i++){const x=W*(.1+.8*((i*.618)%1)),l=50+i%4*18,y=EDGE+(((i*97+v.dir*v.t*230)%span)+span)%span;
+      c.globalAlpha=max(0,k)*.42*sin((y-EDGE)/span*Math.PI);c.lineWidth=2+i%3;c.beginPath();c.moveTo(x,y-l/2);c.quadraticCurveTo(x+9*sin(time*2+i),y,x,y+l/2);c.stroke()}
+    c.globalAlpha=1;return;
+  }
+  const duck=v.kind==='duck',[x,y,up]=duck?[v.x*W,v.y,0]:frogAt(v);
+  for(const flat of[1,0]){
+    c.save();c.translate(x+(flat?shX*(.8+up*2):0),y+(flat?shY*(.8+up*2):0));const f=(col,...e)=>{c.fillStyle=flat?'#001932':col;c.beginPath();c.ellipse(...e,0,TAU);c.fill()};if(flat)c.globalAlpha=.25;
+    if(duck){ /* faces the way it swims, seen from above */
+      c.scale(1,v.dir);c.rotate(sin(time*5)*.05);
+      f('#8a6a4a',0,-24,7,11,0);f('#cdb592',0,0,19,27,0);f('#8a6a4a',-11,-3,8,20,.12);f('#8a6a4a',11,-3,8,20,-.12);f('#fff',0,17,9,4,0);
+      f('#f2b632',0,38,5,8,0);f('#1f7d52',0,26,10,11,0);f('#111',-6,29,1.9,1.9,0);f('#111',6,29,1.9,1.9,0);
+    }else{
+      const z=1+up*.45,a=v.pad<0?0:Math.atan2(W/2-x,y-H/2);c.scale(z,z);c.rotate(a);const reach=up*9;
+      for(const s of[-1,1]){f('#4f9a2c',s*13,9+reach,5,11+reach*.5,s*-.6);f('#4f9a2c',s*11,-9-reach*.5,3.6,8,s*.7)}
+      f('#7cc83f',0,0,12.5,16,0);f('#a8e06a',0,3,5,9,0);for(const s of[-1,1]){f('#7cc83f',s*7,-12,5.2,5.2,0);f('#fff',s*7,-13,3.6,3.6,0);f('#111',s*7,-14,2,2,0)}
+    }
+    c.restore();
+  }
+}
 function draw(){
-  const p=PONDS[S.pond],c=ctx,len=L();
+  const p=PONDS[G.pond],c=ctx;
   c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);
   for(const[z,vx,vy,a]of[[1.25,9,5,.34],[.8,-7,8,.2]]){light.setTransform(new DOMMatrix().translate((time*vx*sc)%(256*z*sc*2),(time*vy*sc)%(256*z*sc*2)).scale(z*sc*2));c.globalAlpha=a;c.fillStyle=light;c.fillRect(0,0,cv.width,cv.height)}
   c.globalAlpha=1;view(c);
@@ -457,13 +635,18 @@ function draw(){
   for(const r of rings){const e=1-(1-r.t)**2;c.globalAlpha=r.a*(1-r.t);c.strokeStyle='#fff';c.lineWidth=2.6*(1-r.t)+.5;c.beginPath();c.arc(r.x,r.y,8+r.r*e,0,TAU);c.stroke()}
   c.globalAlpha=1;const sh='rgba(0,25,50,.26)';
   for(const q of pads){const r=q.r*(1+q.hit*.1);drawPad(c,q.x+shX*.7,q.y+shY*.7,r,q.rot,sh);drawPad(c,q.x,q.y,r,q.rot,0,1)}
+  if(visitor&&visitor.kind!=='frog')drawVisitor(c,visitor);
   drawMotes(c,false);
   const swim=f=>4+min(abs(f.v),700)*.008;
-  fish.forEach((f,i)=>{const a=[i?W-ends[1]:ends[0],f.y,len,S['koi'+i],i?-1:1,f.ph,swim(f),f.bend];
+  fish.forEach((f,i)=>{const a=[i?W-ends[1]:ends[0],f.y,lenOf(i),G['koi'+i],i?-1:1,f.ph,swim(f),f.bend];
     c.save();c.translate(shX*1.6,shY*1.6);c.globalAlpha=.24;drawKoi(c,...a,'#001932');c.restore();drawKoi(c,...a)});
+  if(visitor?.kind==='frog')drawVisitor(c,visitor);
+  if(treat)drawTreat(c,treat.x*W,treat.y,treat);
   drawMotes(c,true);
   if(mode!=='over'){const pop=ball.wait>0?1+max(0,ball.wait-.65)*2.4:1;
-    c.fillStyle=sh;c.beginPath();c.arc(ball.x+shX,ball.y+shY,BR,0,TAU);c.fill();drawBall(c,ball.x,ball.y,BR*pop,S.ball,ball.rot)}
+    for(const b of balls()){c.fillStyle=sh;c.beginPath();c.arc(b.x+shX,b.y+shY,BR,0,TAU);c.fill();drawBall(c,b.x,b.y,BR*pop,G.ball,b.rot)}}
+  c.font='400 30px "Dela Gothic One",Impact,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  for(const n of notes){c.save();upright(c,n.x,n.y);c.globalAlpha=min(1,(1-n.t)*3);c.strokeStyle=p.deep;c.lineWidth=7;c.strokeText(n.text,0,-34-n.t*34);c.fillStyle='#fff';c.fillText(n.text,0,-34-n.t*34);c.restore()}
   for(const q of petals){c.save();c.translate(q.x,q.y);c.rotate(q.a);c.globalAlpha=1-q.t;c.fillStyle='#ffb3cb';c.beginPath();c.ellipse(0,0,q.s,q.s*.55,0,0,TAU);c.fill();c.restore()}
   c.globalAlpha=1;stones(c);
 }
@@ -472,7 +655,7 @@ function frame(t){
   const dt=min(.05,(t-last)/1000||0);last=t;
   if(mode==='play'||(mode==='menu'&&!calm.matches)){acc+=dt;while(acc>=1/240){drift();step(1/240);acc-=1/240;if(mode==='over')break}}
   else if(mode==='over'&&!calm.matches){time+=dt;drift();fish.forEach(f=>{f.v*=.9;f.ph+=dt*4})}
-  if(mode!=='pause'){for(const r of rings)r.t+=dt*1.25;rings=rings.filter(r=>r.t<1);for(const q of petals){q.t+=dt*.8;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.a+=dt*2}petals=petals.filter(q=>q.t<1)}
+  if(mode!=='pause'){for(const r of rings)r.t+=dt*1.25;rings=rings.filter(r=>r.t<1);for(const q of petals){q.t+=dt*.8;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.a+=dt*2}petals=petals.filter(q=>q.t<1);for(const n of notes)n.t+=dt*.7;notes=notes.filter(n=>n.t<1)}
   glide(dt);flutter(dt);draw();requestAnimationFrame(frame);
 }
 
@@ -529,27 +712,44 @@ function show(m,title){
   if(m==='play')witness();else if(solo){saveRec();showRec()}
   closePanel();mode=m;const on=m==='play';$('over').hidden=on;$('pause').hidden=!on;$('stage').classList.toggle('on',on);
   if(title)$('title').textContent=title;
-  $('play').textContent=m==='pause'?'Resume':m==='over'?'Play again':'Play';$('again').hidden=m!=='pause';$('recap').hidden=m!=='over'||!solo;
-  $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||S.players==='1';held={};
+  $('play').textContent=m==='pause'?'Resume':m!=='over'?'Play':!climb?'Play again':!climb.won?'Try again':climb.at<4?'Next rival':'Done';
+  $('gate').textContent=climb?'Leave':'Dragon Gate';$('gate').hidden=m==='pause'&&!climb;$('again').hidden=m!=='pause';$('recap').hidden=!(m==='over'&&solo||m==='menu'&&climb);
+  $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||G.players==='1';held={};
   flow();window.koiApp?.playing?.(on); /* the app keeps the screen on during a match */
 }
-function begin(){wake();solo=true;easiest=2;longest=0;toBeat=REC.rally;target=+S.goal;score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
+/* Dragon Gate: meet a rival, or null to leave */
+function meet(at){
+  climb=at===null?null:{at,won:false};sync();score=[0,0];newPond();petals=[];serve(1);
+  if(climb)$('recap').textContent=`Rival ${at+1} of 5\n${RIVALS[at].about}`;
+  show('menu',climb?RIVALS[at].name:'Koi Rally');
+}
+/* what the main button does, and Space */
+function go(){
+  if(mode==='pause')resume();
+  else if(mode==='over'&&climb?.won)meet(climb.at<4?climb.at+1:null);
+  else begin();
+}
+function begin(){wake();if(climb)climb.won=false;newPond();solo=true;easiest=2;longest=0;toBeat=REC.rally;target=+G.goal;score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
 function resume(){
   wake();const[a,b]=score;
-  if(a!==b&&max(a,b)>=+S.goal)finish(a>b?0:1);else show('play'); /* the target may have been lowered while paused */
+  if(a!==b&&max(a,b)>=+G.goal)finish(a>b?0:1);else show('play'); /* the target may have been lowered while paused */
   document.activeElement?.blur();
 }
 function pause(){if(mode==='play')show('pause','Paused')}
 function finish(w){
   const names=tall?['Bottom','Top']:['Left','Right'];
-  if(solo){
+  let title=G.players==='1'?(w?'You lose':'You win'):names[w]+' koi wins';
+  if(climb){
+    climb.won=!w;if(!w)REC.gate=max(REC.gate,climb.at+1);
+    title=w?RIVALS[climb.at].name+' wins':climb.at<4?'You beat '+RIVALS[climb.at].name:'You are a dragon';
+  }else if(solo){
     if(w)REC.streak=0;else if(score[0]>=target){ /* not if the target was lowered to end the match early */
       REC.wins[LEVELS[easiest]]++;REC.streak++;REC.best=max(REC.best,REC.streak)}
-    $('recap').textContent=`Longest rally: ${longest} hit${longest===1?'':'s'}`+(longest>toBeat?'. New best!':'');
   }
-  show('over',S.players==='1'?(w?'You lose':'You win'):names[w]+' koi wins');$('live').textContent=$('title').textContent+' '+score.join(' to ')+(solo?'. '+$('recap').textContent:'');
+  if(solo)$('recap').textContent=`Longest rally: ${longest} hit${longest===1?'':'s'}`+(longest>toBeat?'. New best!':'')+news();
+  show('over',title);$('live').textContent=$('title').textContent+' '+score.join(' to ')+(solo?'. '+$('recap').textContent:'');
 }
-$('play').onclick=()=>mode==='pause'?resume():begin();
+$('play').onclick=go;$('gate').onclick=()=>meet(climb?null:REC.gate%5); /* a climb goes on where you left it. Once passed, it starts over */
 $('again').onclick=begin;$('pause').onclick=pause;
 $('snd').onclick=e=>{S.sound=!S.sound;wake();flow();save();sync();if(e.detail)$('snd').blur()}; /* after a click or tap, give Space back to the game */
 
@@ -559,16 +759,16 @@ addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const m=MAP[e.code],form=e.target.closest?.('button,input');
   if(opened()){if(e.code==='Escape'||e.code==='KeyP'||e.code==='Space'&&!form){e.preventDefault();closePanel()}return}
-  if(m&&mode==='play'){held[m[0]+(S.players==='1'?0:m[1])]=true;e.preventDefault()}
+  if(m&&mode==='play'){held[m[0]+(G.players==='1'?0:m[1])]=true;e.preventDefault()}
   else if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){if(mode==='play')pause();else if(mode==='pause')resume()}
-  else if(e.code==='Space'&&!form&&!e.repeat){e.preventDefault();mode==='play'?pause():mode==='pause'?resume():begin()}
+  else if(e.code==='Space'&&!form&&!e.repeat){e.preventDefault();mode==='play'?pause():go()}
 });
-addEventListener('keyup',e=>{const m=MAP[e.code];if(m)held[m[0]+(S.players==='1'?0:m[1])]=false});
+addEventListener('keyup',e=>{const m=MAP[e.code];if(m)held[m[0]+(G.players==='1'?0:m[1])]=false});
 const own=new Map(); /* two players on one screen: which koi each finger steers */
 const steer=e=>{
   if(mode!=='play'||e.target.closest('button'))return;
   const b=cv.getBoundingClientRect(),y=(tall?(e.clientX-b.left)/b.width:(e.clientY-b.top)/b.height)*H;
-  if(S.players==='1')fish[0].to=y;
+  if(G.players==='1')fish[0].to=y;
   else if(e.pointerType!=='mouse'){
     if(e.type==='pointerdown'||!own.has(e.pointerId))own.set(e.pointerId,(tall?e.clientY>b.top+b.height/2:e.clientX<b.left+b.width/2)?0:1);
     fish[own.get(e.pointerId)].to=y}
@@ -584,38 +784,50 @@ addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>
 /* ---------- options ---------- */
 for(const g in GROUPS){
   const[lab,opts,n,pic]=GROUPS[g];
-  $('f-'+g).innerHTML=`<legend>${lab}</legend><div class="opts${pic?'':' seg'}" style="--n:${n}">`+opts.map(([v,t])=>`<label><input type="radio" name="${g}" id="${g}-${v}" value="${v}">${pic?`<canvas data-g="${g}" data-v="${v}"></canvas><span>${t}</span>`:`<b>${t}</b>`}</label>`).join('')+'</div>';
+  $('f-'+g).innerHTML=`<legend>${lab}</legend><div class="opts${pic?'':' seg'}" style="--n:${n}">`+opts.map(([v,t])=>`<label><input type="radio" name="${g}" id="${g}-${v}" value="${v}">${pic?`<canvas data-g="${g}" data-v="${v}"></canvas><span>${t}<i class="vh" id="lock-${g}-${v}"></i></span>`:`<b>${t}</b>`}</label>`).join('')+'</div>'+(pic?`<p class="how" id="how-${g}" role="status"></p>`:'');
 }
 function thumbs(){
   for(const c of document.querySelectorAll('.opts canvas')){
-    const w=c.clientWidth,h=c.clientHeight,d=min(devicePixelRatio||1,2),x=c.getContext('2d'),{g,v}=c.dataset,now=[w,h,d,S.pond].join();
+    const w=c.clientWidth,h=c.clientHeight,d=min(devicePixelRatio||1,2),x=c.getContext('2d'),{g,v}=c.dataset,shut=!unlocked(v),now=[w,h,d,G.pond,shut].join();
     if(!w||c.dataset.drawn===now)continue;c.dataset.drawn=now;
-    c.width=w*d;c.height=h*d;x.scale(d,d);const p=PONDS[g==='pond'?v:S.pond],l=x.createLinearGradient(0,0,w,h);l.addColorStop(0,p.w1);l.addColorStop(1,p.w2);x.fillStyle=l;x.fillRect(0,0,w,h);
+    c.width=w*d;c.height=h*d;x.scale(d,d);const p=PONDS[g==='pond'?v:G.pond],l=x.createLinearGradient(0,0,w,h);l.addColorStop(0,p.w1);l.addColorStop(1,p.w2);x.fillStyle=l;x.fillRect(0,0,w,h);
     if(g==='pond'){x.strokeStyle='#fff';x.lineWidth=2;for(const[r,a]of[[7,.9],[15,.6],[24,.3]]){x.globalAlpha=a;x.beginPath();x.arc(w*.4,h*.45,r,0,TAU);x.stroke()}x.globalAlpha=1;p.stone.forEach((s,i)=>{x.fillStyle=s;x.beginPath();x.roundRect(w*i/3-2,h-10,w/3+3,18,7);x.fill()})}
     else if(g==='ball')drawBall(x,w/2,h/2,14,v,.2);
-    else{x.translate(w/2-6,h/2);x.rotate(-Math.PI/2);const k=min(.92,(w-14)/118);x.scale(k,k);drawKoi(x,0,0,98,v,1,1.2,7,0)}
+    else{x.save();x.translate(w/2-(w>80?6:3),h/2);x.rotate(-Math.PI/2);const k=min(.92,(w-6)/118);x.scale(k,k);if(shut)x.globalAlpha=.55;drawKoi(x,0,0,98,v,1,1.2,7,0,shut?p.deep:0);x.restore()}
+    if(shut){ /* a padlock */
+      x.globalAlpha=g==='pond'?.45:0;x.fillStyle=p.deep;x.fillRect(0,0,w,h);x.globalAlpha=1;x.translate(w/2,h/2);
+      x.strokeStyle='#fff';x.lineWidth=2.6;x.beginPath();x.arc(0,-4,5,Math.PI,0);x.stroke();x.fillStyle='#fff';x.beginPath();x.roundRect(-8,-4,16,13,3);x.fill();x.fillStyle=p.deep;x.beginPath();x.arc(0,2,2,0,TAU);x.fill()
+    }
   }
 }
-function names(){const n=S.players==='1'?['Your koi','Opponent']:tall?['Bottom koi','Top koi']:['Left koi','Right koi'];n.forEach((t,i)=>$('f-koi'+i).firstChild.textContent=t)}
+function names(){const n=G.players==='1'?['Your koi','Opponent']:tall?['Bottom koi','Top koi']:['Left koi','Right koi'];n.forEach((t,i)=>$('f-koi'+i).firstChild.textContent=t)}
 function sync(){
-  const p=PONDS[S.pond],r=document.documentElement.style;
+  govern();const p=PONDS[G.pond],r=document.documentElement.style;
   for(const k of['page','ink','w1','w2','acc','on','deep'])r.setProperty('--'+k,p[k]);r.colorScheme=p.scheme;
   for(const g in GROUPS)$(g+'-'+S[g]).checked=true;
   $('speed').value=S.speed;$('len').value=S.len;
-  const one=S.players==='1';$('f-level').disabled=!one;
+  const one=G.players==='1';
+  for(const id of['f-pond','f-koi1','f-players','f-level','f-pads','f-goal','f-treats','f-visitors','speed','len','mix','reset'])$(id).disabled=!!climb||id==='f-level'&&!one;
+  $('ruled').hidden=!climb;
+  for(const g in GROUPS)if(GROUPS[g][3]){$('how-'+g).textContent='';if(g!=='ball')for(const[v]of GROUPS[g][1])$(`lock-${g}-${v}`).textContent=unlocked(v)?'':' (locked)'}
   names();
   $('k1').hidden=mode!=='menu'||one;
   $('snd').setAttribute('aria-pressed',S.sound);$('waves').style.display=S.sound?'':'none';$('mute').style.display=S.sound?'none':'';
   setPads();drift();scene();thumbs();
 }
-$('tray').addEventListener('input',e=>{const t=e.target;if(t.type==='radio')S[t.name]=t.value;else S[t.id]=+t.value;if(t.id==='speed')pace();save();t.type==='radio'?sync():0});
-$('mix').onclick=()=>{for(const g of['pond','ball','koi0','koi1']){const o=GROUPS[g][1].filter(x=>x[0]!==S[g]);S[g]=o[Math.floor(random()*o.length)][0]}save();sync()};
-$('reset').onclick=()=>{S={...DEF,sound:S.sound};pace();save();sync()};
+$('tray').addEventListener('input',e=>{
+  const t=e.target;
+  if(t.type==='radio'&&!unlocked(t.value)){
+    sync();const[how,,far]=LOCKS[t.value];$('how-'+t.name).textContent=`${(PONDS[t.value]||KOI[t.value]).name}: ${how}.`+(far?' '+far():'');return;
+  }
+  if(t.type==='radio')S[t.name]=t.value;else S[t.id]=+t.value;if(t.id==='speed')pace();save();t.type==='radio'?sync():0});
+$('mix').onclick=()=>{for(const g of['pond','ball','koi0','koi1']){const o=GROUPS[g][1].filter(x=>x[0]!==S[g]&&unlocked(x[0]));S[g]=o[Math.floor(random()*o.length)][0]}save();sync()};
+$('reset').onclick=()=>{S={...DEF,sound:S.sound};G=S;pace();save();sync()};
 
 /* ---------- settings panel on phones ---------- */
 const TABS=['look','match','pond'],opened=()=>document.body.classList.contains('panel');
 function setTab(name){
-  $('tray').dataset.tab=name;$('tray').scrollTop=0;
+  sync();$('tray').dataset.tab=name;$('tray').scrollTop=0;
   for(const t of TABS)$('t-'+t).setAttribute('aria-pressed',t===name);
   thumbs(); /* pictures in a hidden tab have no size, so they were skipped */
 }
@@ -653,7 +865,7 @@ for(const t of['pointerup','pointercancel'])$('grip').addEventListener(t,e=>{
 const reach=()=>{closePanel();slide=push=0;$('tray').inert=PHONE.matches;fit()}; /* off screen on phones until opened, always in reach elsewhere */
 PHONE.addEventListener('change',reach);reach();
 window.koi={ /* for the Android app. back() says whether it had something to do */
-  back(){if(opened())closePanel();else if(mode==='play')pause();else return false;return true},
+  back(){if(opened())closePanel();else if(mode==='play')pause();else if(climb)meet(null);else return false;return true},
   pause
 };
 

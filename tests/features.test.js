@@ -1,6 +1,6 @@
 // Records, moving scenery and water sounds.
 const test=require('node:test'),assert=require('node:assert'),load=require('./load'),{F}=require('./helpers');
-const start=o=>{const g=load(F,o);g.S.pads='0';g.setPads();g.begin();return g};
+const start=o=>{const g=load(F,o);Object.assign(g.S,{pads:'0',treats:'off',visitors:'off'});g.setPads();g.begin();return g};
 /* sends the ball out past one end, so the other koi scores: 0 is you, 1 is the opponent */
 const point=(g,to)=>{g.ball.wait=0;g.ball.x=to?-29:g.W+29;g.ball.vx=to?-300:300;g.ball.vy=0;g.step(1/240)};
 /* plays n hits with both koi always in the right place */
@@ -8,7 +8,7 @@ const hits=(g,n)=>{const end=g.ball.hits+n;for(let i=0;g.ball.hits<end&&i<1e6;i+
 const match=(g,to)=>{const n=+g.S.goal;for(let i=0;i<n;i++)point(g,to);assert.equal(g.mode,'over')};
 const pick=(g,name,value)=>g.el('tray').fire('input',{target:{type:'radio',name,value}});
 const kept=g=>JSON.parse(g.store['koi-rally-records']);
-const none={rally:0,wins:{easy:0,medium:0,hard:0},streak:0,best:0};
+const none={rally:0,wins:{easy:0,medium:0,hard:0},streak:0,best:0,gate:0};
 
 test('records start empty, and are kept apart from the settings',()=>{
   const g=load(F);assert.deepEqual(g.REC,none);
@@ -69,20 +69,20 @@ test('Reset puts the settings back but leaves the records',()=>{
 test('damaged records are repaired instead of breaking the game',()=>{
   for(const bad of['{oops','null','[]','7','{"wins":null}','{"rally":-3,"wins":{"easy":"x","hard":1e999},"streak":2.5,"best":{}}'])
     assert.deepEqual(load(F,{records:bad}).REC,none,bad);
-  assert.deepEqual(load(F,{records:{rally:12,wins:{hard:2},streak:4,best:1}}).REC,{rally:12,wins:{easy:0,medium:0,hard:2},streak:4,best:4});
+  assert.deepEqual(load(F,{records:{rally:12,wins:{hard:2},streak:4,best:1}}).REC,{...none,rally:12,wins:{easy:0,medium:0,hard:2},streak:4,best:4});
 });
 
 const lively=o=>load(F,{calm:false,...o});
 test('each pond has its own scenery, never more than 24 pieces, all of it on the water',()=>{
-  const g=lively(),kinds=new Set;
-  for(const pond of['noon','dusk','moon','frost']){
+  const g=lively({records:{gate:5}}),kinds=new Set;
+  for(const pond of['noon','dusk','moon','frost','lantern']){
     pick(g,'pond',pond);
     for(let i=0;i<60*40;i++){g.flutter(1/60);
       assert.ok(g.motes.length>0&&g.motes.length<=24,pond+' has '+g.motes.length);
       for(const m of g.motes)assert.ok(m.x>=-.1&&m.x<=1.1&&m.y>=0&&m.y<=620&&m.t>=0&&m.t<=1,pond+' '+JSON.stringify(m))}
     kinds.add(g.motes[0].kind);
   }
-  assert.equal(kinds.size,4);
+  assert.equal(kinds.size,5);
 });
 test('scenery does not disturb play: it leaves the game\'s dice alone',()=>{
   const g=lively();g.begin();const dice=Math.random;let rolls=0;Math.random=()=>{rolls++;return dice()};
@@ -130,7 +130,7 @@ test('a browser without a sound system can still play',()=>{
 });
 
 test('records made in another tab are picked up, not overwritten',()=>{
-  const g=start({records:{...none,rally:3}}),other={rally:40,wins:{easy:0,medium:0,hard:5},streak:5,best:5};
+  const g=start({records:{...none,rally:3}}),other={rally:40,wins:{easy:0,medium:0,hard:5},streak:5,best:5,gate:2};
   const news=v=>{g.store['koi-rally-records']=v;g.win.fire('storage',{key:'koi-rally-records',newValue:v})};
   news(JSON.stringify(other));assert.equal(g.el('r-rally').textContent,40);g.pause();assert.deepEqual(kept(g),other);
   news('{oops');news(null);assert.deepEqual(g.REC,none);
