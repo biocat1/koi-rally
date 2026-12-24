@@ -6,6 +6,16 @@ A Pong-style arcade game played in a koi pond. Two swimming koi are the paddles,
 
 ![A match in the Noon pond, with the settings panel on the right](screenshot.jpg)
 
+## Android app
+
+The app is the same game, full screen, and works without a connection. It needs Android 8 or later.
+
+1. On your phone, open **[koi-rally.apk](https://github.com/biocat1/koi-rally/releases/latest/download/koi-rally.apk)** to download it.
+2. Open the download. If Android asks, allow your browser to install apps.
+3. Tap **Install**.
+
+To update, do the same again. The new version installs over the old one and keeps your settings.
+
 ## How to play
 
 Get the ball past the other koi to score. The first to 5, 7 or 11 points wins.
@@ -30,10 +40,12 @@ Space, P or Esc pauses and resumes. Space also starts a match.
 ## Settings
 
 - **Look:** four ponds, four balls and six koi
-- **Match:** one or two players, three difficulty levels, and the winning score
+- **Match:** one or two players, three difficulty levels, the winning score, and vibration on phones that have it
 - **Pond:** none, two or four lily pads, plus ball speed and koi length
 
-"Surprise me" picks a random look. Your choices are saved in your browser.
+On an upright phone, tap **Customise** to slide the settings up. Tap the pond, or drag the handle down, to close them.
+
+"Surprise me" picks a random look. Your choices are saved in your browser, or in the app.
 
 ## Run it locally
 
@@ -42,3 +54,17 @@ Download the repo and open `index.html`. There is nothing to install or build.
 The whole game is in that one file, using plain JavaScript and a canvas. Its fonts are in `fonts/`, so it works without a connection.
 
 To change how hard the computer plays, edit the `LEVEL` line in `index.html`. Each level lists its swim speed, its aiming error, and how much that error grows with each hit.
+
+`npm test` runs the checks, and `npm run test:balance` plays simulated matches to confirm the difficulty levels. Both need only Node.js 24 or later.
+
+### Build the Android app
+
+`npm run apk` makes `dist/koi-rally.apk`. First:
+
+1. Run `npm install`.
+2. Install Android Studio with the Android 37 SDK, and open the `android` folder in it once.
+3. Put your signing key's details in `.koi-rally/keystore.properties` in your home folder: `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+
+Raise `versionCode` and `versionName` in `android/app/build.gradle` for every release. Keep a backup of the key: without it, phones won't accept updates to the app.
+
+`index.html` is the only copy of the game. The build adds two small scripts to it for the app, including `app/native.js`, which handles vibration, the Back button and keeping the screen on.

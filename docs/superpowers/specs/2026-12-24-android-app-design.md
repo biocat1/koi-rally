@@ -1,6 +1,6 @@
 # Koi Rally for Android: design
 
-Status: waiting for approval. Items marked **(call)** were not chosen by the owner. They are proposals and can be changed.
+Status: approved. Items marked **(call)** were not chosen by the owner. They are proposals and can be changed.
 
 ## Why
 
