@@ -51,7 +51,7 @@ On an upright phone, tap **Customise** to slide the settings up. Tap the pond, o
 
 ## Records
 
-One-player matches keep your longest rally, your wins at each difficulty, and your winning streak. You'll find them under the match settings. Restarting a match doesn't count as a loss, and **Reset** leaves your records alone. If you change the difficulty during a match, a win counts for the easiest one you played.
+One-player matches keep your longest rally, your wins at each difficulty, and your winning streak. You'll find them under the match settings. Restarting a match doesn't count as a loss, and **Reset** leaves your records alone. If you change the difficulty during a match, a win counts for the easiest one you played. Lowering the winning score to end a match early doesn't count as a win.
 
 ## Run it locally
 

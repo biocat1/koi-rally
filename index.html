@@ -102,6 +102,7 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;ba
 input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--ink)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--acc);border:4px solid var(--page);box-shadow:0 0 0 2px var(--ink)}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--acc);border:4px solid var(--page);box-shadow:0 0 0 2px var(--ink)}
+#records{grid-column:1/-1}
 #records dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0}
 #records dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .end{grid-column:1/-1;display:flex;gap:10px}
@@ -140,10 +141,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <fieldset id="f-buzz" data-tab="match"></fieldset>
   <div data-tab="pond"><label class="lab" for="speed">Ball speed</label><input type="range" id="speed" min="60" max="170" step="5"></div>
   <div data-tab="pond"><label class="lab" for="len">Koi length</label><input type="range" id="len" min="80" max="210" step="5"></div>
+  <div class="end"><button id="mix" data-tab="look">Surprise me</button><button id="reset" data-tab="pond">Reset</button></div>
   <div id="records" data-tab="match"><h2 class="lab" id="records-h">Records against the computer</h2><dl aria-labelledby="records-h">
     <dt>Longest rally</dt><dd id="r-rally"></dd><dt>Wins on Easy</dt><dd id="r-easy"></dd><dt>Wins on Medium</dt><dd id="r-medium"></dd><dt>Wins on Hard</dt><dd id="r-hard"></dd><dt>Wins in a row now</dt><dd id="r-streak"></dd><dt>Most wins in a row</dt><dd id="r-best"></dd>
   </dl></div>
-  <div class="end"><button id="mix" data-tab="look">Surprise me</button><button id="reset" data-tab="pond">Reset</button></div>
 </section>
 </main>
 
@@ -207,11 +208,17 @@ function cleanRec(o){
 let REC=cleanRec();
 try{REC=cleanRec(JSON.parse(localStorage.getItem(RKEY)))}catch(e){}
 const saveRec=()=>{try{localStorage.setItem(RKEY,JSON.stringify(REC))}catch(e){}};
-/* this match: whether it has had one player all along, the easiest level it was played at, its longest rally and the one to beat */
-let solo=false,easiest=1,longest=0,toBeat=0;
+/* this match: whether it has had one player all along, the easiest level it was played at, its longest rally, the one to beat, and the points a win needs */
+let solo=false,easiest=1,longest=0,toBeat=0,target=0;
 /* called whenever play starts or goes on, so that changing settings half-way can't earn a harder win */
 function witness(){solo&&=S.players==='1';easiest=min(easiest,LEVELS.indexOf(S.level))}
 function showRec(){for(const k of['rally','streak','best'])$('r-'+k).textContent=REC[k];for(const l of LEVELS)$('r-'+l).textContent=REC.wins[l]}
+/* another tab has saved records: take them over, or this one would write its older ones back */
+addEventListener('storage',e=>{
+  if(e.key!==RKEY)return;
+  try{REC=cleanRec(JSON.parse(e.newValue))}catch(e){}
+  if(solo)REC.rally=max(REC.rally,longest);showRec();
+});
 
 /* ---------- drawing ---------- */
 const prof=u=>u<.3?Math.sqrt(max(0,1-((.3-u)/.3)**2)):1-((u-.3)/.6)**1.6*.8;
@@ -526,7 +533,7 @@ function show(m,title){
   $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||S.players==='1';held={};
   flow();window.koiApp?.playing?.(on); /* the app keeps the screen on during a match */
 }
-function begin(){wake();solo=true;easiest=2;longest=0;toBeat=REC.rally;score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
+function begin(){wake();solo=true;easiest=2;longest=0;toBeat=REC.rally;target=+S.goal;score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
 function resume(){
   wake();const[a,b]=score;
   if(a!==b&&max(a,b)>=+S.goal)finish(a>b?0:1);else show('play'); /* the target may have been lowered while paused */
@@ -536,7 +543,8 @@ function pause(){if(mode==='play')show('pause','Paused')}
 function finish(w){
   const names=tall?['Bottom','Top']:['Left','Right'];
   if(solo){
-    if(w)REC.streak=0;else{REC.wins[LEVELS[easiest]]++;REC.streak++;REC.best=max(REC.best,REC.streak)}
+    if(w)REC.streak=0;else if(score[0]>=target){ /* not if the target was lowered to end the match early */
+      REC.wins[LEVELS[easiest]]++;REC.streak++;REC.best=max(REC.best,REC.streak)}
     $('recap').textContent=`Longest rally: ${longest} hit${longest===1?'':'s'}`+(longest>toBeat?'. New best!':'');
   }
   show('over',S.players==='1'?(w?'You lose':'You win'):names[w]+' koi wins');$('live').textContent=$('title').textContent+' '+score.join(' to ')+(solo?'. '+$('recap').textContent:'');
@@ -568,7 +576,10 @@ const steer=e=>{
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>own.delete(e.pointerId));
 $('stage').addEventListener('pointermove',steer);$('stage').addEventListener('pointerdown',steer);
 $('tray').addEventListener('pointerdown',pause);$('tray').addEventListener('focusin',pause);
-addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();ac?.suspend()}});
+addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)return;
+  pause();if(stream){stream.gain.cancelScheduledValues(0);stream.gain.setValueAtTime(0,ac.currentTime)}ac?.suspend(); /* no time to fade out */
+});
 
 /* ---------- options ---------- */
 for(const g in GROUPS){
@@ -627,15 +638,15 @@ $('stage').addEventListener('click',e=>{if(!e.target.closest('button'))closePane
 $('over').addEventListener('click',e=>{if(e.detail&&performance.now()-closed<350)e.stopPropagation()},true);
 let grab=null,dragged=false; /* the finger on the handle, and whether it has moved enough to be a drag */
 $('grip').onclick=e=>{const drag=dragged;dragged=false;if(!drag||!e?.detail)closePanel()}; /* a mouse drag ends in a click too, but keys have detail 0 */
-$('grip').addEventListener('pointerdown',e=>{dragged=false;push=0;grab={y:e.clientY,from:slide,last:e.clientY,t:e.timeStamp,v:0};$('grip').setPointerCapture(e.pointerId)});
+$('grip').addEventListener('pointerdown',e=>{if(grab)return;dragged=false;push=0;grab={id:e.pointerId,y:e.clientY,from:slide,last:e.clientY,t:e.timeStamp,v:0};$('grip').setPointerCapture(e.pointerId)});
 $('grip').addEventListener('pointermove',e=>{
-  if(!grab)return;
+  if(e.pointerId!==grab?.id)return;
   const y=e.clientY,dt=e.timeStamp-grab.t;if(abs(y-grab.y)>5)dragged=true;if(!dragged)return;
   if(dt>0)Object.assign(grab,{v:(y-grab.last)/dt,last:y,t:e.timeStamp});
   slide=clamp(grab.from-(y-grab.y)/room,0,1);stretch();
 });
 for(const t of['pointerup','pointercancel'])$('grip').addEventListener(t,e=>{
-  if(!grab)return;
+  if(e.pointerId!==grab?.id)return;
   const v=e.timeStamp-grab.t<80?grab.v:0;grab=null;if(!dragged||t==='pointercancel')return; /* glide() takes it back up */
   push=-v*1000/room;if(v>.5||slide<2/3&&v>-.5)closePanel();
 });

@@ -128,3 +128,19 @@ test('hits and banks splash, except in the menu or with the sound off',()=>{
 test('a browser without a sound system can still play',()=>{
   const g=load(F,{noSound:true});g.begin();g.pause();g.resume();g.el('snd').onclick({detail:0});match(g,0);
 });
+
+test('records made in another tab are picked up, not overwritten',()=>{
+  const g=start({records:{...none,rally:3}}),other={rally:40,wins:{easy:0,medium:0,hard:5},streak:5,best:5};
+  const news=v=>{g.store['koi-rally-records']=v;g.win.fire('storage',{key:'koi-rally-records',newValue:v})};
+  news(JSON.stringify(other));assert.equal(g.el('r-rally').textContent,40);g.pause();assert.deepEqual(kept(g),other);
+  news('{oops');news(null);assert.deepEqual(g.REC,none);
+});
+test('a win reached by lowering "First to" is not recorded',()=>{
+  const g=start();pick(g,'goal','11');g.begin();for(let i=0;i<5;i++)point(g,1);for(let i=0;i<6;i++)point(g,0);
+  g.pause();pick(g,'goal','5');g.resume();assert.equal(g.el('title').textContent,'You win');assert.deepEqual(g.REC.wins,none.wins);assert.equal(g.REC.streak,0);
+  g.begin();match(g,0);assert.equal(g.REC.streak,1);
+});
+test('water left at full volume when the game was hidden does not come back with the sound button',()=>{
+  const g=load(F);g.begin();const quiet=[];g.docs.addEventListener('visibilitychange',()=>quiet.push(g.flowing,g.flowSetNow()));
+  g.document.hidden=true;g.docs.fire('visibilitychange',{});assert.deepEqual(quiet,[0,true]);
+});

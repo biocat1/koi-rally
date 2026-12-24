@@ -274,3 +274,10 @@ test('Reset turns vibration back on',()=>{
   const g=load(F,{saved:{buzz:'off'}});assert.equal(g.S.buzz,'off');
   g.el('reset').onclick();assert.equal(g.S.buzz,'on');
 });
+test('a second finger on the handle is ignored',()=>{
+  const g=phone(),by=(pointerId,type,clientY,timeStamp)=>g.el('grip').fire(type,{type,pointerId,clientY,timeStamp});
+  g.el('custom').onclick();settle(g);
+  by(1,'pointerdown',500,0);by(1,'pointermove',540,200);by(2,'pointerdown',470,210);by(2,'pointermove',600,220);near(panelTop(g),915*.48+40);
+  by(2,'pointerup',600,230);by(1,'pointermove',560,400);near(panelTop(g),915*.48+60);
+  by(1,'pointerup',560,900);settle(g);assert.ok(open(g));
+});
