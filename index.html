@@ -36,6 +36,9 @@ h1{margin:0;font:400 clamp(44px,9vw,92px)/1 "Dela Gothic One",Impact,sans-serif;
 .go.alt{background:#fff;color:#0b2b33}
 #stage :focus-visible{outline-color:#fff}
 .hud{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+#stage.on .hud{right:50%;transform:translateX(50%)}
+#stage.on.tall .hud{inset:0;transform:none;padding:0 4px;align-items:center;justify-content:space-between;pointer-events:none}
+#stage.on.tall .hud button{pointer-events:auto;opacity:.75}
 .hud button{width:44px;height:44px;border:0;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center}
 .hud button[hidden]{display:none}
 .hud svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -233,7 +236,7 @@ const view=c=>tall?c.setTransform(0,-sc,sc,0,0,W*sc):c.setTransform(sc,0,0,sc,0,
 function fit(){
   const b=cv.getBoundingClientRect(),d=min(devicePixelRatio||1,2);if(!b.width||!b.height)return;
   cv.width=bg.width=Math.round(b.width*d);cv.height=bg.height=Math.round(b.height*d);
-  tall=b.width<=560&&b.height>b.width;sc=(tall?cv.width:cv.height)/H;
+  tall=b.width<=560&&b.height>b.width;$('stage').classList.toggle('tall',tall);sc=(tall?cv.width:cv.height)/H;
   const nw=(tall?cv.height:cv.width)/sc;ball.x*=nw/W;W=nw;[shX,shY]=tall?[-10,7]:[7,10];
   $('k0').style.left=$('k1').style.right=(PX+46)*sc/d+'px';names();scene();
 }
@@ -256,18 +259,21 @@ function stones(c){
 const ball={x:500,y:H/2,vx:0,vy:0,sp:0,rot:0,wait:1};
 const fish=[0,1].map(()=>({y:H/2,v:0,ph:random()*6,bend:0,to:null,aim:H/2,err:0}));
 let score=[0,0],mode='menu',time=0,rings=[],petals=[],pads=[],drip=0,held={},side=1;
-const LEVEL={easy:[270,95],medium:[400,62],hard:[640,30]};
+/* computer player: swim speed, aiming error, how much that error grows with each hit of a rally */
+const LEVEL={easy:[270,95,.3],medium:[400,62,.5],hard:[640,30,.85]};
 const L=()=>+S.len;
 function setPads(){const n=+S.pads;pads=[[.5,.27],[.5,.73],[.33,.5],[.67,.5]].slice(0,n).map((p,i)=>({fx:p[0],fy:p[1],r:n>2?34:40,a:i*1.7,hit:0,i}))}
-function serve(d){side=d;Object.assign(ball,{x:W/2,y:H/2,vx:0,vy:0,rot:0,wait:.9,sp:430*S.speed/100*clamp(W/1000,.8,1.5)});fish.forEach(f=>f.err=random()*2-1)}
+const TOP=1250,base=()=>430*S.speed/100*clamp(W/1000,.8,1.5);
+function pace(){const n=min(base()*ball.up,TOP),m=n/ball.sp;ball.vx*=m;ball.vy*=m;ball.sp=n} /* after the speed setting changes */
+function serve(d){side=d;Object.assign(ball,{x:W/2,y:H/2,vx:0,vy:0,rot:0,wait:.9,up:1,hits:0,sp:base()});fish.forEach(f=>f.err=random()*2-1)}
 function ring(x,y,r,a){if(rings.length<70)rings.push({x,y,r,a,t:0})}
 function step(dt){
   time+=dt;const auto=mode==='menu',len=L();
   fish.forEach((f,i)=>{
     let v=0;
     if(auto||(i===1&&S.players==='1')){
-      const[sp,er]=LEVEL[auto?'hard':S.level],coming=i?ball.vx>0:ball.vx<0;let goal=H/2;
-      if(coming){const t=(i?W-PX-ball.x:ball.x-PX)/max(60,abs(ball.vx));let y=ball.y+ball.vy*t;const lo=EDGE+BR,hi=H-EDGE-BR,sp2=hi-lo;y=((y-lo)%(2*sp2)+2*sp2)%(2*sp2);goal=lo+(y>sp2?2*sp2-y:y)+f.err*(er+len*.25)}
+      const[sp,er,tire]=LEVEL[auto?'hard':S.level],coming=i?ball.vx>0:ball.vx<0;let goal=H/2;
+      if(coming){const t=(i?W-PX-ball.x:ball.x-PX)/max(60,abs(ball.vx));let y=ball.y+ball.vy*t;const lo=EDGE+BR,hi=H-EDGE-BR,sp2=hi-lo;y=((y-lo)%(2*sp2)+2*sp2)%(2*sp2);goal=lo+(y>sp2?2*sp2-y:y)+f.err*(er+len*.25+tire*ball.hits*len/130)}
       f.aim+=(goal-f.aim)*min(1,dt*7);const d=f.aim-f.y;v=clamp(d*9,-sp,sp)*(coming?1:.5);
     }else{
       const k=(held['d'+i]?1:0)-(held['u'+i]?1:0);
@@ -283,7 +289,7 @@ function step(dt){
   fish.forEach((f,i)=>{
     const s=i?-1:1,x=i?W-PX:PX,gap=(ball.x-x)*s;
     if(ball.vx*s<0&&gap<BR+15&&gap>-16&&abs(ball.y-f.y)<len/2+BR*.8){
-      const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.sp=min(ball.sp*1.045,1250);
+      const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.hits++;ball.up=min(ball.up*1.045,TOP/base());ball.sp=base()*ball.up;
       ball.vx=cos(a)*ball.sp*s;ball.vy=sin(a)*ball.sp+f.v*.1;ball.x=x+s*(BR+15);f.bend=(i?1:-1)*(i?-1:1)*11;
       fish[1-i].err=random()*2-1;ring(ball.x,ball.y,110,.95);ring(ball.x,ball.y,64,.8);blip(520+ball.sp*.35,250,.16,.22);
     }
@@ -346,7 +352,11 @@ function show(m,title){
   $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||S.players==='1';held={};
 }
 function begin(){wake();score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
-function resume(){wake();show('play');document.activeElement?.blur()}
+function resume(){
+  wake();const[a,b]=score;
+  if(a!==b&&max(a,b)>=+S.goal)finish(a>b?0:1);else show('play'); /* the target may have been lowered while paused */
+  document.activeElement?.blur();
+}
 function pause(){if(mode==='play')show('pause','Paused')}
 function finish(w){
   const names=tall?['Bottom','Top']:['Left','Right'];
@@ -354,7 +364,7 @@ function finish(w){
 }
 $('play').onclick=()=>mode==='pause'?resume():begin();
 $('again').onclick=begin;$('pause').onclick=pause;
-$('snd').onclick=()=>{S.sound=!S.sound;wake();save();sync()};
+$('snd').onclick=e=>{S.sound=!S.sound;wake();save();sync();if(e.detail)$('snd').blur()}; /* after a click or tap, give Space back to the game */
 
 /* ---------- controls ---------- */
 const MAP={KeyW:['u',0],KeyA:['u',0],KeyS:['d',0],KeyD:['d',0],ArrowUp:['u',1],ArrowLeft:['u',1],ArrowDown:['d',1],ArrowRight:['d',1]};
@@ -366,12 +376,16 @@ addEventListener('keydown',e=>{
   else if(e.code==='Space'&&!form&&!e.repeat){e.preventDefault();mode==='play'?pause():mode==='pause'?resume():begin()}
 });
 addEventListener('keyup',e=>{const m=MAP[e.code];if(m)held[m[0]+(S.players==='1'?0:m[1])]=false});
+const own=new Map(); /* two players on one screen: which koi each finger steers */
 const steer=e=>{
   if(mode!=='play'||e.target.closest('button'))return;
   const b=cv.getBoundingClientRect(),y=(tall?(e.clientX-b.left)/b.width:(e.clientY-b.top)/b.height)*H;
   if(S.players==='1')fish[0].to=y;
-  else if(e.pointerType!=='mouse'){const near=tall?e.clientY>b.top+b.height/2:e.clientX<b.left+b.width/2;fish[near?0:1].to=y}
+  else if(e.pointerType!=='mouse'){
+    if(e.type==='pointerdown'||!own.has(e.pointerId))own.set(e.pointerId,(tall?e.clientY>b.top+b.height/2:e.clientX<b.left+b.width/2)?0:1);
+    fish[own.get(e.pointerId)].to=y}
 };
+for(const t of['pointerup','pointercancel'])addEventListener(t,e=>own.delete(e.pointerId));
 $('stage').addEventListener('pointermove',steer);$('stage').addEventListener('pointerdown',steer);
 $('tray').addEventListener('pointerdown',pause);$('tray').addEventListener('focusin',pause);
 addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>document.hidden&&pause());
@@ -402,9 +416,9 @@ function sync(){
   $('snd').setAttribute('aria-pressed',S.sound);$('waves').style.display=S.sound?'':'none';$('mute').style.display=S.sound?'none':'';
   setPads();drift();scene();thumbs();
 }
-$('tray').addEventListener('input',e=>{const t=e.target;if(t.type==='radio')S[t.name]=t.value;else S[t.id]=+t.value;if(t.id==='speed'&&ball.sp){const n=430*S.speed/100*clamp(W/1000,.8,1.5),m=n/ball.sp;ball.vx*=m;ball.vy*=m;ball.sp=n}save();t.type==='radio'?sync():0});
+$('tray').addEventListener('input',e=>{const t=e.target;if(t.type==='radio')S[t.name]=t.value;else S[t.id]=+t.value;if(t.id==='speed')pace();save();t.type==='radio'?sync():0});
 $('mix').onclick=()=>{for(const g of['pond','ball','koi0','koi1']){const o=GROUPS[g][1].filter(x=>x[0]!==S[g]);S[g]=o[Math.floor(random()*o.length)][0]}save();sync()};
-$('reset').onclick=()=>{S={...DEF,sound:S.sound};save();sync()};
+$('reset').onclick=()=>{S={...DEF,sound:S.sound};pace();save();sync()};
 
 /* ---------- start ---------- */
 const hot=window.claude?.hot;
