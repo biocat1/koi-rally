@@ -12,11 +12,11 @@ The app is the same game, full screen, and works without a connection. It needs 
 
 <img src="screenshot-phone.jpg" width="240" alt="A match on a phone, with one koi at each end of the pond">
 
-1. On your phone, download **[koi-rally-test.apk](https://github.com/biocat1/koi-rally/releases/download/v1.0.0-test/koi-rally-test.apk)**.
+1. On your phone, download **[koi-rally.apk](https://github.com/biocat1/koi-rally/releases/latest/download/koi-rally.apk)**.
 2. Open the download. If Android asks, allow your browser to install apps.
 3. Tap **Install**.
 
-This is a test version, signed with a temporary key. When the final version comes out, uninstall this one first. That resets your settings.
+To update, do the same again. The new version installs over the old one and keeps your settings. If you have the test version, uninstall it first.
 
 ## How to play
 
