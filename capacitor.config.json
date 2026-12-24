@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.biocat1.koirally",
+  "appName": "Koi Rally",
+  "webDir": "www",
+  "backgroundColor": "#2fb3ad",
+  "server": { "errorPath": "unsupported.html" },
+  "android": { "minWebViewVersion": 108 },
+  "plugins": { "SystemBars": { "hidden": true, "initialViewportFitValueHint": "cover" } }
+}
