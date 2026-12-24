@@ -41,13 +41,17 @@ Space, P or Esc pauses and resumes. Space also starts a match.
 
 ## Settings
 
-- **Look:** four ponds, four balls and six koi
+- **Look:** four ponds, four balls and six koi. Each pond has its own scenery: petals, falling leaves, fireflies or snow
 - **Match:** one or two players, three difficulty levels, the winning score, and vibration on phones that have it
 - **Pond:** none, two or four lily pads, plus ball speed and koi length
 
-On an upright phone, tap **Customise** to slide the settings up. Tap the pond, or drag the handle down, to close them.
+On an upright phone, tap **Customise** to slide the settings up. Tap the pond, or drag or flick the handle down, to close them.
 
 "Surprise me" picks a random look. Your choices are saved in your browser, or in the app.
+
+## Records
+
+One-player matches keep your longest rally, your wins at each difficulty, and your winning streak. You'll find them under the match settings. Restarting a match doesn't count as a loss, and **Reset** leaves your records alone. If you change the difficulty during a match, a win counts for the easiest one you played.
 
 ## Run it locally
 
