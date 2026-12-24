@@ -1,6 +1,6 @@
 // Loads the real game script with a stubbed DOM; returns its internals.
 const fs=require('fs');
-module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coarse=false,insets={},saved=null,vibrate,koiApp}={}){
+module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coarse=false,insets={},saved=null,vibrate,koiApp,scrollY=0}={}){
   let s=seed;Math.random=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const any=()=>new Proxy(function(){},{get:(o,k)=>k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):k===Symbol.toPrimitive?()=>0:k in o?o[k]:any(),set:()=>true,apply:()=>any()});
   const ctx=any(),els={};
@@ -19,12 +19,13 @@ module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coar
     const q={media,get matches(){return answer()},addEventListener(t,f){if(t==='change')listeners.push(f)}};
     queries.push({q,listeners});return q};
   const getComputedStyle=()=>({paddingTop:(insets.top||0)+'px',paddingBottom:(insets.bottom||0)+'px'});
+  const page={scrollY,history:{scrollRestoration:'auto'}},scrollTo=(x,y)=>{page.scrollY=y};
   const localStorage={getItem:k=>k==='koi-rally'&&saved?JSON.stringify(saved):null,setItem(){}};
   let src=fs.readFileSync(file,'utf8').match(/<script>([\s\S]*)<\/script>/)[1].trimEnd();
   src=src.slice(0,-1)+`;globalThis.__T={ball,fish,step,drift,serve,setPads,begin,resume,pause,get S(){return S},get mode(){return mode},get score(){return score},set score(v){score=v},get W(){return W},get tall(){return tall},get ends(){return typeof ends==='undefined'?undefined:ends}}}`;
-  new Function('document','window','navigator','localStorage','matchMedia','getComputedStyle','devicePixelRatio','ResizeObserver','requestAnimationFrame','addEventListener','DOMMatrix',src)
-   (document,window,vibrate?{vibrate}:{},localStorage,matchMedia,getComputedStyle,1,class{constructor(f){observers.push(f)}observe(){}},()=>0,win.addEventListener,class{});
-  const g=globalThis.__T;Object.assign(g,{el,win,window,body});
+  new Function('document','window','navigator','localStorage','matchMedia','getComputedStyle','devicePixelRatio','ResizeObserver','requestAnimationFrame','addEventListener','DOMMatrix','scrollTo','history',src)
+   (document,window,vibrate?{vibrate}:{},localStorage,matchMedia,getComputedStyle,1,class{constructor(f){observers.push(f)}observe(){}},()=>0,win.addEventListener,class{},scrollTo,page.history);
+  const g=globalThis.__T;Object.assign(g,{el,win,window,body,page});
   // Changes the screen the way a browser would: media queries report first, then size observers.
   g.resize=(to={})=>{
     const was=queries.map(({q})=>q.matches);

@@ -18,7 +18,7 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-main{display:grid;grid-template-columns:minmax(0,1fr)}
+main{display:grid;grid-template-columns:minmax(0,1fr);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)} /* clear of a notch at the side */
 @media(min-width:1000px){main{grid-template-columns:minmax(0,1fr) 372px;height:100%}}
 </style>
 </head>
@@ -54,6 +54,7 @@ kbd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;bac
 /* phones: the pond fills the screen. The script's PHONE uses the same query */
 @media(max-width:560px) and (orientation:portrait){
   body{overflow:hidden}
+  main{padding:0}
   #stage{height:100dvh}
   .hud{top:calc(12px + env(safe-area-inset-top))}
 }
@@ -253,6 +254,7 @@ function fit(){
   const nw=(tall?cv.height:cv.width)/sc;ball.x*=nw/W;W=nw;[shX,shY]=tall?[-10,7]:[7,10];
   const safe=getComputedStyle($('safe'));
   ends=tall?[safe.paddingBottom,safe.paddingTop].map(p=>PX+max(parseFloat(p),12)*d/sc):[PX,PX]; /* 12px clears rounded corners */
+  if(tall)scrollTo(0,0); /* this layout can't scroll, so undo any scrolling from before a rotation or reload */
   if(ball.sp>0)pace(); /* ball speed depends on pond length */
   $('k0').style.left=(ends[0]+46)*sc/d+'px';$('k1').style.right=(ends[1]+46)*sc/d+'px';names();scene();
 }
@@ -441,6 +443,7 @@ const hot=window.claude?.hot;
 function boot(d){
   if(d?.S)S=clean(d.S);
   sync();fit();serve(1);show('menu');
+  history.scrollRestoration=tall?'manual':'auto'; /* on phones, or a reload could scroll the pond away after fit() */
   if(d?.score&&d.live){score=d.score.map(n=>+n||0);show('pause','Paused')}
   const ro=new ResizeObserver(()=>{fit();thumbs()});ro.observe($('stage'));ro.observe($('safe'),{box:'border-box'}); /* cut-outs can be reported late */
   document.fonts?.load('190px "Dela Gothic One"').catch(()=>{});
