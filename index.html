@@ -337,6 +337,54 @@ function stones(c){ /* on phones they start further out, to show behind the pane
       c.save();c.clip();c.fillStyle='rgba(255,255,255,.28)';c.beginPath();c.ellipse(x+w*.42,top?h-26:y+7,w*.36,5,0,0,TAU);c.fill();c.fillStyle='rgba(20,20,50,.14)';c.fillRect(x+w-9,y,9,h+22);c.restore()}}
 }
 
+/* ---------- scenery: each pond's own drifting bits. For looks only, so it never touches the game's dice ---------- */
+const LIFE={noon:['petal',13],dusk:['leaf',11],moon:['firefly',18],frost:['snow',24]};
+const LEAF=['#ffb45e','#e0592f','#f3d27a'];
+let motes=[],seed=53;
+const chance=()=>(seed=seed*16807%2147483647)/2147483647;
+/* x is a fraction of the pond's length, like the lily pads. t runs from 0 to 1 over its life of `life` seconds */
+function mote(kind,t=0){
+  const air=kind==='firefly'||kind==='snow',a=chance()*TAU,v=kind==='snow'?16:kind==='firefly'?20:11;
+  return{kind,t,x:chance(),y:EDGE+22+chance()*(H-2*EDGE-44),vx:air?cos(a)*v:-v*(.6+chance()*.8),vy:air?sin(a)*v:(chance()-.5)*8,
+    a:chance()*TAU,spin:(chance()-.5)*.5,s:.75+chance()*.5,life:kind==='snow'?3+chance()*3:12+chance()*9,tone:Math.floor(chance()*3)};
+}
+function flutter(dt){
+  if(calm.matches){motes=[];return}
+  if(mode==='pause')dt=0; /* a change of pond still shows */
+  const[kind,n]=LIFE[S.pond];
+  if(motes[0]?.kind!==kind)motes=Array.from({length:n},()=>mote(kind,chance()));
+  motes=motes.map(m=>{
+    m.t+=dt/m.life;m.a+=m.spin*dt;
+    if(kind==='firefly'){const q=(chance()-.5)*dt*9,x=m.vx;m.vx=x*cos(q)-m.vy*sin(q);m.vy=x*sin(q)+m.vy*cos(q)}
+    m.x+=m.vx*dt/W;m.y+=(m.vy+(kind==='petal'||kind==='leaf'?sin(m.t*30+m.tone)*4:0))*dt;
+    return m.t>=1||m.x<-.05||m.x>1.05||m.y<4||m.y>H-4?mote(kind):m;
+  });
+}
+function drawMotes(c,air){
+  for(const m of motes){
+    if(air!==(m.kind==='firefly'||m.kind==='snow'))continue;
+    const x=m.x*W,y=m.y,show=min(1,m.t*8,(1-m.t)*8);
+    if(m.kind==='firefly'){
+      const glow=show*(.35+.65*max(0,sin(m.t*TAU*4+m.a))**2);c.fillStyle='#ffe98a';
+      c.globalAlpha=glow*.16;c.beginPath();c.arc(x,y,11*m.s,0,TAU);c.fill();c.globalAlpha=glow*.3;c.beginPath();c.arc(x,y,6*m.s,0,TAU);c.fill();c.globalAlpha=glow;c.beginPath();c.arc(x,y,2.4*m.s,0,TAU);c.fill();
+    }else if(m.kind==='snow'){ /* seen from above: a flake shrinks as it falls away, then melts into a small ring */
+      const fall=min(1,m.t/.82),r=(6.5-3.5*fall)*m.s;
+      if(fall<1){c.globalAlpha=min(1,m.t*8)*.85;c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}
+      else{const e=(m.t-.82)/.18;c.globalAlpha=.5*(1-e);c.strokeStyle='#fff';c.lineWidth=1.5;c.beginPath();c.arc(x,y,3+11*e,0,TAU);c.stroke()}
+    }else{
+      const leaf=m.kind==='leaf',l=(leaf?14:10)*m.s,w=l*(leaf?.46:.62);
+      c.save();c.translate(x,y);
+      for(const dark of[1,0]){c.save();if(dark)c.translate(shX*.4,shY*.4);c.rotate(m.a);
+        c.globalAlpha=show*(dark?.2:.95);c.fillStyle=dark?'#001932':leaf?LEAF[m.tone]:m.tone?'#ffc4d6':'#ffe3ea';
+        c.beginPath();c.moveTo(-l,0);c.quadraticCurveTo(-l*.1,-w*1.7,l,0);c.quadraticCurveTo(-l*.1,w*1.7,-l,0);c.fill();
+        if(!dark&&leaf){c.strokeStyle='rgba(90,30,20,.45)';c.lineWidth=1;c.beginPath();c.moveTo(-l*1.3,0);c.lineTo(l*.8,0);c.stroke()}
+        c.restore()}
+      c.restore();
+    }
+  }
+  c.globalAlpha=1;
+}
+
 /* ---------- game ---------- */
 const ball={x:500,y:H/2,vx:0,vy:0,sp:0,rot:0,wait:1};
 const fish=[0,1].map(()=>({y:H/2,v:0,ph:random()*6,bend:0,to:null,aim:H/2,err:0}));
@@ -367,13 +415,13 @@ function step(dt){
   if(ball.wait>0){ball.wait-=dt;if(ball.wait<=0){const a=(random()*.7+.12)*(random()<.5?-1:1);ball.vx=cos(a)*ball.sp*side;ball.vy=sin(a)*ball.sp;ring(ball.x,ball.y,60,.7)}return}
   ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.rot+=ball.vx*dt/BR*.35;
   drip+=dt;if(drip>.085){drip=0;ring(ball.x,ball.y,34,.38)}
-  if(ball.y<EDGE+BR&&ball.vy<0||ball.y>H-EDGE-BR&&ball.vy>0){ball.vy*=-1;ring(ball.x,ball.y,60,.6);blip(300,190,.09,.1)}
+  if(ball.y<EDGE+BR&&ball.vy<0||ball.y>H-EDGE-BR&&ball.vy>0){ball.vy*=-1;ring(ball.x,ball.y,60,.6);blip(300,190,.09,.1);splash(800,.16)}
   fish.forEach((f,i)=>{
     const s=i?-1:1,x=i?W-ends[1]:ends[0],gap=(ball.x-x)*s;
     if(ball.vx*s<0&&gap<BR+15&&gap>-16&&abs(ball.y-f.y)<len/2+BR*.8){
       const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.hits++;if(solo&&mode==='play'){longest=max(longest,ball.hits);REC.rally=max(REC.rally,longest)}ball.up=min(ball.up*1.045,TOP/base());ball.sp=base()*ball.up;
       ball.vx=cos(a)*ball.sp*s;ball.vy=sin(a)*ball.sp+f.v*.1;ball.x=x+s*(BR+15);f.bend=(i?1:-1)*(i?-1:1)*11;
-      fish[1-i].err=random()*2-1;ring(ball.x,ball.y,110,.95);ring(ball.x,ball.y,64,.8);blip(520+ball.sp*.35,250,.16,.22);
+      fish[1-i].err=random()*2-1;ring(ball.x,ball.y,110,.95);ring(ball.x,ball.y,64,.8);blip(520+ball.sp*.35,250,.16,.22);splash(1500,.3);
       if(i===0||S.players==='2')buzz('hit'); /* the computer's hits stay still */
     }
   });
@@ -402,9 +450,11 @@ function draw(){
   for(const r of rings){const e=1-(1-r.t)**2;c.globalAlpha=r.a*(1-r.t);c.strokeStyle='#fff';c.lineWidth=2.6*(1-r.t)+.5;c.beginPath();c.arc(r.x,r.y,8+r.r*e,0,TAU);c.stroke()}
   c.globalAlpha=1;const sh='rgba(0,25,50,.26)';
   for(const q of pads){const r=q.r*(1+q.hit*.1);drawPad(c,q.x+shX*.7,q.y+shY*.7,r,q.rot,sh);drawPad(c,q.x,q.y,r,q.rot,0,1)}
+  drawMotes(c,false);
   const swim=f=>4+min(abs(f.v),700)*.008;
   fish.forEach((f,i)=>{const a=[i?W-ends[1]:ends[0],f.y,len,S['koi'+i],i?-1:1,f.ph,swim(f),f.bend];
     c.save();c.translate(shX*1.6,shY*1.6);c.globalAlpha=.24;drawKoi(c,...a,'#001932');c.restore();drawKoi(c,...a)});
+  drawMotes(c,true);
   if(mode!=='over'){const pop=ball.wait>0?1+max(0,ball.wait-.65)*2.4:1;
     c.fillStyle=sh;c.beginPath();c.arc(ball.x+shX,ball.y+shY,BR,0,TAU);c.fill();drawBall(c,ball.x,ball.y,BR*pop,S.ball,ball.rot)}
   for(const q of petals){c.save();c.translate(q.x,q.y);c.rotate(q.a);c.globalAlpha=1-q.t;c.fillStyle='#ffb3cb';c.beginPath();c.ellipse(0,0,q.s,q.s*.55,0,0,TAU);c.fill();c.restore()}
@@ -416,16 +466,47 @@ function frame(t){
   if(mode==='play'||(mode==='menu'&&!calm.matches)){acc+=dt;while(acc>=1/240){drift();step(1/240);acc-=1/240;if(mode==='over')break}}
   else if(mode==='over'&&!calm.matches){time+=dt;drift();fish.forEach(f=>{f.v*=.9;f.ph+=dt*4})}
   if(mode!=='pause'){for(const r of rings)r.t+=dt*1.25;rings=rings.filter(r=>r.t<1);for(const q of petals){q.t+=dt*.8;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.a+=dt*2}petals=petals.filter(q=>q.t<1)}
-  glide(dt);draw();requestAnimationFrame(frame);
+  glide(dt);flutter(dt);draw();requestAnimationFrame(frame);
 }
 
 /* ---------- sound ---------- */
-let ac=null;
+let ac=null,stream=null,hiss=null,resting=0; /* the running water, the noise that water sounds are made from, a timer */
 function blip(f0,f1,d,v){
   if(!S.sound||!ac||mode==='menu')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
   o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
 }
 function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+
+function noise(){
+  const n=ac.sampleRate*4,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=chance()*2-1;return b;
+}
+/* endless water: a low wash and two bands of burble that swell and fade at their own pace. Returns its volume */
+function water(){
+  const all=ac.createGain();all.gain.value=0;all.connect(ac.destination);
+  for(const[pitch,sharp,rate,loud,sway]of[[300,.5,.5,.5,.09],[720,2.4,1,.5,.23],[1300,3.5,.8,.3,.41]]){
+    const s=ac.createBufferSource(),band=ac.createBiquadFilter(),g=ac.createGain(),slow=ac.createOscillator(),deep=ac.createGain();
+    s.buffer=hiss;s.loop=true;s.playbackRate.value=rate;band.type='bandpass';band.frequency.value=pitch;band.Q.value=sharp;
+    g.gain.value=loud;slow.frequency.value=sway;deep.gain.value=loud*.6;slow.connect(deep);deep.connect(g.gain);
+    s.connect(band);band.connect(g);g.connect(all);s.start();slow.start();
+  }
+  return all;
+}
+/* water flows during a match. Otherwise it fades out, and then the sound system rests to save battery */
+function flow(){
+  clearTimeout(resting);if(!ac)return;
+  try{
+    const on=S.sound&&mode==='play';hiss??=noise();if(on)stream??=water();
+    if(stream){stream.gain.cancelScheduledValues(ac.currentTime);stream.gain.setTargetAtTime(on?.15:0,ac.currentTime,on?.6:.12)}
+    if(!on)resting=setTimeout(()=>ac.suspend(),900);
+  }catch(e){} /* no water, but the game goes on */
+}
+function splash(pitch,v){
+  if(!S.sound||!ac||!hiss||mode!=='play')return;
+  const t=ac.currentTime,s=ac.createBufferSource(),band=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=hiss;band.type='bandpass';band.Q.value=1.1;band.frequency.setValueAtTime(pitch,t);band.frequency.exponentialRampToValueAtTime(pitch*.4,t+.22);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);
+  s.connect(band);band.connect(g);g.connect(ac.destination);s.start(t,chance()*3);s.stop(t+.25);
+}
 
 /* ---------- vibration ---------- */
 /* phones only: the app supplies koiApp.buzz, a browser has navigator.vibrate */
@@ -443,7 +524,7 @@ function show(m,title){
   if(title)$('title').textContent=title;
   $('play').textContent=m==='pause'?'Resume':m==='over'?'Play again':'Play';$('again').hidden=m!=='pause';$('recap').hidden=m!=='over'||!solo;
   $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||S.players==='1';held={};
-  window.koiApp?.playing?.(on); /* the app keeps the screen on during a match */
+  flow();window.koiApp?.playing?.(on); /* the app keeps the screen on during a match */
 }
 function begin(){wake();solo=true;easiest=2;longest=0;toBeat=REC.rally;score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
 function resume(){
@@ -462,7 +543,7 @@ function finish(w){
 }
 $('play').onclick=()=>mode==='pause'?resume():begin();
 $('again').onclick=begin;$('pause').onclick=pause;
-$('snd').onclick=e=>{S.sound=!S.sound;wake();save();sync();if(e.detail)$('snd').blur()}; /* after a click or tap, give Space back to the game */
+$('snd').onclick=e=>{S.sound=!S.sound;wake();flow();save();sync();if(e.detail)$('snd').blur()}; /* after a click or tap, give Space back to the game */
 
 /* ---------- controls ---------- */
 const MAP={KeyW:['u',0],KeyA:['u',0],KeyS:['d',0],KeyD:['d',0],ArrowUp:['u',1],ArrowLeft:['u',1],ArrowDown:['d',1],ArrowRight:['d',1]};
@@ -487,7 +568,7 @@ const steer=e=>{
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>own.delete(e.pointerId));
 $('stage').addEventListener('pointermove',steer);$('stage').addEventListener('pointerdown',steer);
 $('tray').addEventListener('pointerdown',pause);$('tray').addEventListener('focusin',pause);
-addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();ac?.suspend()}});
 
 /* ---------- options ---------- */
 for(const g in GROUPS){

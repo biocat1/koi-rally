@@ -71,3 +71,60 @@ test('damaged records are repaired instead of breaking the game',()=>{
     assert.deepEqual(load(F,{records:bad}).REC,none,bad);
   assert.deepEqual(load(F,{records:{rally:12,wins:{hard:2},streak:4,best:1}}).REC,{rally:12,wins:{easy:0,medium:0,hard:2},streak:4,best:4});
 });
+
+const lively=o=>load(F,{calm:false,...o});
+test('each pond has its own scenery, never more than 24 pieces, all of it on the water',()=>{
+  const g=lively(),kinds=new Set;
+  for(const pond of['noon','dusk','moon','frost']){
+    pick(g,'pond',pond);
+    for(let i=0;i<60*40;i++){g.flutter(1/60);
+      assert.ok(g.motes.length>0&&g.motes.length<=24,pond+' has '+g.motes.length);
+      for(const m of g.motes)assert.ok(m.x>=-.1&&m.x<=1.1&&m.y>=0&&m.y<=620&&m.t>=0&&m.t<=1,pond+' '+JSON.stringify(m))}
+    kinds.add(g.motes[0].kind);
+  }
+  assert.equal(kinds.size,4);
+});
+test('scenery does not disturb play: it leaves the game\'s dice alone',()=>{
+  const g=lively();g.begin();const dice=Math.random;let rolls=0;Math.random=()=>{rolls++;return dice()};
+  for(let i=0;i<60*30;i++)g.flutter(1/60);Math.random=dice;assert.equal(rolls,0);
+});
+test('scenery holds still while paused, but follows a change of pond',()=>{
+  const g=lively();g.begin();g.flutter(1/60);const kind=g.motes[0].kind,was=JSON.stringify(g.motes);
+  g.pause();g.flutter(1/60);assert.equal(JSON.stringify(g.motes),was);
+  pick(g,'pond','frost');g.flutter(1/60);assert.notEqual(g.motes[0].kind,kind);
+});
+test('with reduced motion there is no scenery',()=>{const g=load(F,{calm:true});g.flutter(1/60);assert.equal(g.motes.length,0)});
+
+test('water flows during a match only',()=>{
+  const g=load(F);assert.equal(g.flowing,0);
+  g.begin();assert.ok(g.flowing>0);g.pause();assert.equal(g.flowing,0);g.resume();assert.ok(g.flowing>0);
+  match(g,0);assert.equal(g.flowing,0);g.begin();assert.ok(g.flowing>0);
+});
+test('the sound button stops and starts the water',()=>{
+  const g=load(F),tap=()=>g.el('snd').onclick({detail:0});
+  g.begin();tap();assert.equal(g.flowing,0);tap();assert.ok(g.flowing>0);
+  g.pause();tap();tap();assert.equal(g.flowing,0);
+  tap();g.resume();assert.equal(g.flowing,0);tap();assert.ok(g.flowing>0);
+});
+test('a game that starts muted makes no water until it is unmuted',()=>{
+  const g=load(F,{saved:{sound:false}});g.begin();assert.equal(g.flowing,0);g.el('snd').onclick({detail:0});assert.ok(g.flowing>0);
+});
+test('only one stream of water is ever started',()=>{
+  const g=load(F);for(let i=0;i<5;i++){g.begin();g.pause();g.resume()}
+  const loops=g.audio.started.filter(x=>x==='loop').length;g.begin();assert.ok(loops>0);assert.equal(g.audio.started.filter(x=>x==='loop').length,loops);
+});
+test('leaving the game switches the sound system off at once, and coming back to play switches it on',()=>{
+  const g=load(F);g.begin();assert.equal(g.audio.state,'running');
+  g.document.hidden=true;g.docs.fire('visibilitychange',{});assert.equal(g.mode,'pause');assert.equal(g.audio.state,'suspended');
+  g.document.hidden=false;g.docs.fire('visibilitychange',{});assert.equal(g.audio.state,'suspended');
+  g.resume();assert.equal(g.audio.state,'running');
+});
+test('hits and banks splash, except in the menu or with the sound off',()=>{
+  const splashes=g=>g.audio.started.filter(x=>x==='noise').length;
+  const g=start();hits(g,3);const n=splashes(g);assert.ok(n>=3);
+  g.el('snd').onclick({detail:0});hits(g,3);assert.equal(splashes(g),n);
+  const menu=load(F);menu.el('snd').onclick({detail:0});menu.el('snd').onclick({detail:0});hits(menu,3);assert.equal(splashes(menu),0);
+});
+test('a browser without a sound system can still play',()=>{
+  const g=load(F,{noSound:true});g.begin();g.pause();g.resume();g.el('snd').onclick({detail:0});match(g,0);
+});

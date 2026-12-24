@@ -1,6 +1,6 @@
 // Loads the real game script with a stubbed DOM; returns its internals.
 const fs=require('fs');
-module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coarse=false,calm=true,insets={},saved=null,records,vibrate,koiApp,scrollY=0}={}){
+module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coarse=false,calm=true,insets={},saved=null,records,noSound=false,vibrate,koiApp,scrollY=0}={}){
   let s=seed;Math.random=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const any=()=>new Proxy(function(){},{get:(o,k)=>k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):k===Symbol.toPrimitive?()=>0:k in o?o[k]:any(),set:()=>true,apply:()=>any()});
   const ctx=any(),els={};
@@ -12,8 +12,17 @@ module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coar
   const el=id=>els[id]??=mk(id);
   Object.defineProperty(el('tray'),'offsetHeight',{get:()=>phone?height*.52:height});
   const win=mk('window'),body=mk('body');
-  const document={body,getElementById:el,createElement:()=>mk('x'),querySelectorAll:()=>[],documentElement:mk('html'),activeElement:mk('a'),addEventListener(){},fonts:{load:()=>Promise.resolve()}};
-  const window={claude:null,koiApp,AudioContext:function(){return{resume(){},currentTime:0,destination:{},createOscillator:any,createGain:any}}};
+  const docs=mk('document');
+  const document={body,getElementById:el,createElement:()=>mk('x'),querySelectorAll:()=>[],documentElement:mk('html'),activeElement:mk('a'),hidden:false,addEventListener:(...a)=>docs.addEventListener(...a),fonts:{load:()=>Promise.resolve()}};
+  /* enough of the browser's sound system to see what is switched on: every source started and the state of the whole */
+  const param=()=>({value:1,setValueAtTime(v){this.value=v},setTargetAtTime(v){this.value=v},exponentialRampToValueAtTime(){},cancelScheduledValues(){}});
+  const node=more=>({connect:to=>to,disconnect(){},...more});
+  const audio={state:'suspended',currentTime:0,sampleRate:8000,destination:node(),started:[],resume(){this.state='running'},suspend(){this.state='suspended'},
+    createGain:()=>node({gain:param()}),createBiquadFilter:()=>node({frequency:param(),Q:param()}),
+    createBuffer:(n,length)=>({getChannelData:()=>new Float32Array(length)}),
+    createOscillator(){return node({frequency:param(),start(){audio.started.push('tone')},stop(){}})},
+    createBufferSource(){return node({playbackRate:param(),start(){audio.started.push(this.loop?'loop':'noise')},stop(){}})}};
+  const window={claude:null,koiApp,AudioContext:noSound?undefined:function(){return audio}};
   const answers={'(prefers-reduced-motion:reduce)':()=>calm,'(max-width:560px)and(orientation:portrait)':()=>phone,'(pointer:coarse)':()=>coarse};
   const queries=[],observers=[];
   const matchMedia=media=>{
@@ -25,10 +34,10 @@ module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coar
   const store={};if(saved)store['koi-rally']=JSON.stringify(saved);if(records!==undefined)store['koi-rally-records']=typeof records==='string'?records:JSON.stringify(records);
   const localStorage={getItem:k=>store[k]??null,setItem(k,v){store[k]=String(v)}};
   let src=fs.readFileSync(file,'utf8').match(/<script>([\s\S]*)<\/script>/)[1].trimEnd();
-  src=src.slice(0,-1)+`;globalThis.__T={get REC(){return typeof REC==='undefined'?undefined:REC},ball,fish,step,drift,serve,setPads,begin,resume,pause,get S(){return S},get mode(){return mode},get score(){return score},set score(v){score=v},get W(){return W},get tall(){return tall},get pads(){return pads},get time(){return time},glide:typeof glide==='undefined'?undefined:glide,get slide(){return slide},get ends(){return typeof ends==='undefined'?undefined:ends}}}`;
+  src=src.slice(0,-1)+`;globalThis.__T={flutter:typeof flutter==='undefined'?undefined:flutter,get motes(){return motes},get flowing(){return stream?stream.gain.value:0},get REC(){return typeof REC==='undefined'?undefined:REC},ball,fish,step,drift,serve,setPads,begin,resume,pause,get S(){return S},get mode(){return mode},get score(){return score},set score(v){score=v},get W(){return W},get tall(){return tall},get pads(){return pads},get time(){return time},glide:typeof glide==='undefined'?undefined:glide,get slide(){return slide},get ends(){return typeof ends==='undefined'?undefined:ends}}}`;
   new Function('document','window','navigator','localStorage','matchMedia','getComputedStyle','devicePixelRatio','ResizeObserver','requestAnimationFrame','addEventListener','DOMMatrix','scrollTo','history',src)
    (document,window,vibrate?{vibrate}:{},localStorage,matchMedia,getComputedStyle,1,class{constructor(f){observers.push(f)}observe(){}},()=>0,win.addEventListener,class{},scrollTo,page.history);
-  const g=globalThis.__T;Object.assign(g,{store,el,win,window,body,page,document});
+  const g=globalThis.__T;Object.assign(g,{store,audio,docs,el,win,window,body,page,document});
   // Changes the screen the way a browser would: media queries report first, then size observers.
   g.resize=(to={})=>{
     const was=queries.map(({q})=>q.matches);
