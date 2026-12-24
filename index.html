@@ -403,6 +403,7 @@ function show(m,title){
   if(title)$('title').textContent=title;
   $('play').textContent=m==='pause'?'Resume':m==='over'?'Play again':'Play';$('again').hidden=m!=='pause';
   $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||S.players==='1';held={};
+  window.koiApp?.playing?.(on); /* the app keeps the screen on during a match */
 }
 function begin(){wake();score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
 function resume(){
@@ -486,15 +487,18 @@ function openPanel(){
   pause();document.body.classList.add('panel');$('over').hidden=true;$('tray').inert=false;
   setTab('look');$('grip').focus({preventScroll:true});
 }
+let closed=-Infinity; /* when the panel last closed */
 function closePanel(){
   if(!opened())return;
-  document.body.classList.remove('panel');$('over').hidden=mode==='play';$('tray').inert=PHONE.matches;
+  closed=performance.now();document.body.classList.remove('panel');$('over').hidden=mode==='play';$('tray').inert=PHONE.matches;
   $('custom').focus({preventScroll:true});
 }
 $('custom').onclick=openPanel;$('grip').onclick=closePanel;
 for(const t of TABS)$('t-'+t).onclick=()=>setTab(t);
 /* on click, not on touch-down: that would put Resume under the finger, and the same tap could press it */
 $('stage').addEventListener('click',e=>{if(!e.target.closest('button'))closePanel()});
+/* the pond's buttons reappear as the panel closes, so the second half of a double tap could press one (detail is 0 for keys) */
+$('over').addEventListener('click',e=>{if(e.detail&&performance.now()-closed<350)e.stopPropagation()},true);
 let grab=null; /* where a drag on the handle began */
 $('grip').addEventListener('pointerdown',e=>{grab=e.clientY;$('grip').setPointerCapture(e.pointerId)});
 $('grip').addEventListener('pointermove',e=>{if(grab!==null&&e.clientY-grab>60){grab=null;closePanel()}});

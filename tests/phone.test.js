@@ -122,6 +122,14 @@ test('starting or resuming a match closes the panel',()=>{
     g.pause();
   }
 });
+test('a double tap that closes the panel does not press the button underneath',t=>{
+  let now=1000;t.mock.method(performance,'now',()=>now);
+  const g=phone(),blocked=detail=>{let stopped=false;g.el('over').fire('click',{detail,stopPropagation(){stopped=true}});return stopped};
+  assert.equal(blocked(1),false,'before any panel');
+  g.el('custom').onclick();g.el('grip').onclick();
+  now+=250;assert.equal(blocked(2),true,'second tap');assert.equal(blocked(0),false,'keyboard');
+  now+=150;assert.equal(blocked(1),false,'a new tap');
+});
 test('only the open tab is marked as chosen, and each visit starts on Look',()=>{
   const g=phone(),chosen=()=>['look','match','pond'].filter(t=>g.el('t-'+t).attrs['aria-pressed']==='true');
   g.el('custom').onclick();assert.deepEqual(chosen(),['look']);
@@ -165,6 +173,14 @@ test('the winning point buzzes too',()=>{
 });
 test('Off means no vibration',()=>{
   const g=buzzing();g.S.buzz='off';g.begin();hit(g,0);out(g,0);assert.deepEqual(g.buzzes,[]);
+});
+test('banks and lily pads do not buzz',()=>{
+  const g=buzzing();g.begin();
+  Object.assign(g.ball,{wait:0,x:g.W/2,y:60,vx:0,vy:-400});for(let n=0;n<240&&g.ball.vy<0;n++)g.step(1/240);
+  assert.ok(g.ball.vy>0,'no bank bounce');
+  g.S.pads='1';g.setPads();g.drift();const p=g.pads[0];
+  Object.assign(g.ball,{x:p.x-100,y:p.y,vx:400,vy:0});for(let n=0;n<240&&g.ball.vx>0;n++)g.step(1/240);
+  assert.ok(g.ball.vx<0,'no pad bounce');assert.deepEqual(g.buzzes,[]);
 });
 test('nothing buzzes on the start screen',()=>{
   const g=buzzing();hit(g,0);out(g,0);assert.equal(g.mode,'menu');assert.deepEqual(g.buzzes,[]);
