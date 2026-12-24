@@ -3,7 +3,8 @@ const fs=require('fs'),path=require('path'),{spawnSync}=require('child_process')
 const root=path.join(__dirname,'..'),android=path.join(root,'android'),win=process.platform==='win32';
 const stop=why=>{console.error('\nNo app file was made: '+why);process.exit(1)};
 const run=(command,args,cwd=root)=>{
-  const q=s=>`"${s}"`; /* Windows runs .bat files only through a shell, which needs paths quoted */
+  /* Windows runs .bat files only through a shell, so paths with spaces need quotes. A quoted "npm" can't find itself. */
+  const q=s=>/\s/.test(s)?`"${s}"`:s;
   const r=win?spawnSync([command,...args].map(q).join(' '),{cwd,stdio:'inherit',shell:true}):spawnSync(command,args,{cwd,stdio:'inherit'});
   if(r.status!==0)stop(path.basename(command)+' '+args.join(' ')+' failed.');
 };
