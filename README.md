@@ -10,11 +10,13 @@ A Pong-style arcade game played in a koi pond. Two swimming koi are the paddles,
 
 The app is the same game, full screen, and works without a connection. It needs Android 8 or later.
 
-1. On your phone, open **[koi-rally.apk](https://github.com/biocat1/koi-rally/releases/latest/download/koi-rally.apk)** to download it.
+<img src="screenshot-phone.jpg" width="240" alt="A match on a phone, with one koi at each end of the pond">
+
+1. On your phone, download **[koi-rally-test.apk](https://github.com/biocat1/koi-rally/releases/download/v1.0.0-test/koi-rally-test.apk)**.
 2. Open the download. If Android asks, allow your browser to install apps.
 3. Tap **Install**.
 
-To update, do the same again. The new version installs over the old one and keeps your settings.
+This is a test version, signed with a temporary key. When the final version comes out, uninstall this one first. That resets your settings.
 
 ## How to play
 
