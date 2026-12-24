@@ -1,0 +1,36 @@
+// Loads the real game script with a stubbed DOM; returns its internals.
+const fs=require('fs');
+module.exports=function load(file,{width=1000,height=620,seed=1,phone=false,coarse=false,insets={},saved=null,vibrate,koiApp}={}){
+  let s=seed;Math.random=()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const any=()=>new Proxy(function(){},{get:(o,k)=>k==='createImageData'?(w,h)=>({data:new Uint8ClampedArray(w*h*4)}):k===Symbol.toPrimitive?()=>0:k in o?o[k]:any(),set:()=>true,apply:()=>any()});
+  const ctx=any(),els={};
+  const mk=id=>{const L={},cls=new Set();return{id,style:{setProperty(){}},dataset:{},hidden:false,inert:false,firstChild:{},checked:false,
+    classList:{add(...c){c.forEach(x=>cls.add(x))},remove(...c){c.forEach(x=>cls.delete(x))},contains:c=>cls.has(c),
+      toggle(c,force=!cls.has(c)){force?cls.add(c):cls.delete(c);return!!force}},setAttribute(){},blur(){},focus(){},
+    addEventListener(t,f){(L[t]??=[]).push(f)},fire(t,e){for(const f of L[t]||[])f(e)},getContext:()=>ctx,closest:()=>null,
+    getBoundingClientRect:()=>({left:0,top:0,width,height})}};
+  const el=id=>els[id]??=mk(id),win=mk('window'),body=mk('body');
+  const document={body,getElementById:el,createElement:()=>mk('x'),querySelectorAll:()=>[],documentElement:mk('html'),activeElement:mk('a'),addEventListener(){},fonts:{load:()=>Promise.resolve()}};
+  const window={claude:null,koiApp,AudioContext:function(){return{resume(){},currentTime:0,destination:{},createOscillator:any,createGain:any}}};
+  const answers={'(prefers-reduced-motion:reduce)':()=>true,'(max-width:560px)and(orientation:portrait)':()=>phone,'(pointer:coarse)':()=>coarse};
+  const queries=[],observers=[];
+  const matchMedia=media=>{
+    const answer=answers[media.replace(/\s/g,'')]||(()=>false),listeners=[];
+    const q={media,get matches(){return answer()},addEventListener(t,f){if(t==='change')listeners.push(f)}};
+    queries.push({q,listeners});return q};
+  const getComputedStyle=()=>({paddingTop:(insets.top||0)+'px',paddingBottom:(insets.bottom||0)+'px'});
+  const localStorage={getItem:k=>k==='koi-rally'&&saved?JSON.stringify(saved):null,setItem(){}};
+  let src=fs.readFileSync(file,'utf8').match(/<script>([\s\S]*)<\/script>/)[1].trimEnd();
+  src=src.slice(0,-1)+`;globalThis.__T={ball,fish,step,drift,serve,setPads,begin,resume,pause,get S(){return S},get mode(){return mode},get score(){return score},set score(v){score=v},get W(){return W},get tall(){return tall},get ends(){return typeof ends==='undefined'?undefined:ends}}}`;
+  new Function('document','window','navigator','localStorage','matchMedia','getComputedStyle','devicePixelRatio','ResizeObserver','requestAnimationFrame','addEventListener','DOMMatrix',src)
+   (document,window,vibrate?{vibrate}:{},localStorage,matchMedia,getComputedStyle,1,class{constructor(f){observers.push(f)}observe(){}},()=>0,win.addEventListener,class{});
+  const g=globalThis.__T;Object.assign(g,{el,win,window,body});
+  // Changes the screen the way a browser would: media queries report first, then size observers.
+  g.resize=(to={})=>{
+    const was=queries.map(({q})=>q.matches);
+    ({width=width,height=height,phone=phone}=to);
+    queries.forEach(({q,listeners},i)=>{if(q.matches!==was[i])for(const f of listeners)f({matches:q.matches,media:q.media})});
+    for(const f of observers)f([]);
+  };
+  return g;
+};
