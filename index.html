@@ -133,6 +133,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <fieldset id="f-level" data-tab="match"></fieldset>
   <fieldset id="f-pads" data-tab="pond"></fieldset>
   <fieldset id="f-goal" data-tab="match"></fieldset>
+  <fieldset id="f-buzz" data-tab="match"></fieldset>
   <div data-tab="pond"><label class="lab" for="speed">Ball speed</label><input type="range" id="speed" min="60" max="170" step="5"></div>
   <div data-tab="pond"><label class="lab" for="len">Koi length</label><input type="range" id="len" min="80" max="210" step="5"></div>
   <div class="end"><button id="mix" data-tab="look">Surprise me</button><button id="reset" data-tab="pond">Reset</button></div>
@@ -164,7 +165,7 @@ const KOI={
   bekko  :{name:'Bekko',  base:'#ee5a2a',fin:'#ffb08a',spots:[[K,.33,.35,.05,.4],[K,.46,-.4,.06,.45],[K,.62,.2,.05,.45],[K,.77,-.2,.04,.4]]}
 };
 const BALLS={yuzu:{name:'Yuzu'},temari:{name:'Temari'},lotus:{name:'Lotus'},glass:{name:'Glass'}};
-const DEF={pond:'noon',ball:'yuzu',koi0:'kohaku',koi1:'showa',players:'1',level:'medium',pads:'2',goal:'7',speed:100,len:130,sound:true};
+const DEF={pond:'noon',ball:'yuzu',koi0:'kohaku',koi1:'showa',players:'1',level:'medium',pads:'2',goal:'7',buzz:'on',speed:100,len:130,sound:true};
 const pick=o=>Object.entries(o).map(([v,x])=>[v,x.name]);
 const GROUPS={
   pond:['Pond',pick(PONDS),4,1], ball:['Ball',pick(BALLS),4,1],
@@ -172,7 +173,8 @@ const GROUPS={
   players:['Players',[['1','One'],['2','Two']],2],
   level:['Difficulty',[['easy','Easy'],['medium','Medium'],['hard','Hard']],3],
   pads:['Lily pads',[['0','None'],['2','Two'],['4','Four']],3],
-  goal:['First to',[['5','5'],['7','7'],['11','11']],3]
+  goal:['First to',[['5','5'],['7','7'],['11','11']],3],
+  buzz:['Vibration',[['on','On'],['off','Off']],2]
 };
 const KEY='koi-rally';
 function clean(o){
@@ -333,6 +335,7 @@ function step(dt){
       const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.hits++;ball.up=min(ball.up*1.045,TOP/base());ball.sp=base()*ball.up;
       ball.vx=cos(a)*ball.sp*s;ball.vy=sin(a)*ball.sp+f.v*.1;ball.x=x+s*(BR+15);f.bend=(i?1:-1)*(i?-1:1)*11;
       fish[1-i].err=random()*2-1;ring(ball.x,ball.y,110,.95);ring(ball.x,ball.y,64,.8);blip(520+ball.sp*.35,250,.16,.22);
+      if(i===0||S.players==='2')buzz('hit'); /* the computer's hits stay still */
     }
   });
   for(const p of pads){const dx=ball.x-p.x,dy=ball.y-p.y,d=hypot(dx,dy)||1;p.hit*=1-min(1,dt*7);
@@ -341,7 +344,7 @@ function step(dt){
   if(ball.x<-30||ball.x>W+30){
     const w=ball.x<0?1:0;ring(clamp(ball.x,0,W),ball.y,260,1);ring(clamp(ball.x,0,W),ball.y,170,1);
     if(mode==='play'){
-      score[w]++;$('live').textContent=score.join(' to ');blip(w&&S.players==='1'?260:440,w&&S.players==='1'?150:880,.4,.22);
+      score[w]++;$('live').textContent=score.join(' to ');blip(w&&S.players==='1'?260:440,w&&S.players==='1'?150:880,.4,.22);buzz('point');
       if(!calm.matches)for(let i=0;i<26;i++)petals.push({x:w?W*.75:W*.25,y:H/2,vx:(random()-.5)*560,vy:(random()-.5)*560,a:random()*6,s:7+random()*8,t:0});
       if(score[w]>=+S.goal){serve(1);return finish(w)}
     }
@@ -384,6 +387,15 @@ function blip(f0,f1,d,v){
   o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
 }
 function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+
+/* ---------- vibration ---------- */
+/* phones only: the app supplies koiApp.buzz, a browser has navigator.vibrate */
+const canBuzz=matchMedia('(pointer:coarse)').matches&&!!(window.koiApp||navigator.vibrate);
+$('f-buzz').hidden=!canBuzz;
+function buzz(kind){ /* 'hit' or 'point' */
+  if(!canBuzz||S.buzz==='off'||mode!=='play')return;
+  try{window.koiApp?window.koiApp.buzz(kind):navigator.vibrate(kind==='hit'?12:45)}catch(e){} /* a failure must not stop the game */
+}
 
 /* ---------- screens ---------- */
 function show(m,title){

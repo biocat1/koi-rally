@@ -133,3 +133,74 @@ test('a cut-out at the bottom does not move the koi while the panel covers it',(
   g.el('custom').onclick();g.resize({height:439});near(g.ends[0],50+12*u);near(g.ends[1],50+40*u);
   g.el('grip').onclick();g.resize({height:915});near(g.ends[0],50+48*u);
 });
+
+/* ---------- vibration ---------- */
+/* a match without lily pads, on a phone whose app records each buzz */
+const buzzing=(options={})=>{
+  const buzzes=[],g=load(F,{coarse:true,koiApp:{buzz:kind=>buzzes.push(kind)},...options});
+  g.S.pads='0';g.setPads();return Object.assign(g,{buzzes});
+};
+/* puts the ball just in front of koi i and runs until the koi has sent it back */
+const hit=(g,i)=>{
+  const s=i?-1:1;
+  Object.assign(g.ball,{wait:0,x:i?g.W-g.ends[1]-60:g.ends[0]+60,y:g.fish[i].y,vx:-s*400,vy:0});
+  for(let n=0;n<240&&g.ball.vx*s<0;n++)g.step(1/240);
+  assert.ok(g.ball.vx*s>0,'koi '+i+' did not hit');
+};
+/* sends the ball out past the left (0) or right (1) end */
+const out=(g,end)=>{Object.assign(g.ball,{wait:0,x:end?g.W+31:-31,y:310,vx:end?400:-400,vy:0});g.step(1/240)};
+test("your koi's hits buzz but the computer's do not",()=>{
+  const g=buzzing();g.begin();hit(g,0);hit(g,1);assert.deepEqual(g.buzzes,['hit']);
+});
+test('both koi buzz with two players',()=>{
+  const g=buzzing();g.S.players='2';g.begin();hit(g,0);hit(g,1);assert.deepEqual(g.buzzes,['hit','hit']);
+});
+test('a point buzzes for either side',()=>{
+  const g=buzzing();g.begin();out(g,0);out(g,1);
+  assert.deepEqual(g.score,[1,1]);assert.deepEqual(g.buzzes,['point','point']);
+});
+test('the winning point buzzes too',()=>{
+  const g=buzzing();g.begin();g.score=[6,0];out(g,1);
+  assert.equal(g.mode,'over');assert.deepEqual(g.buzzes,['point']);
+});
+test('Off means no vibration',()=>{
+  const g=buzzing();g.S.buzz='off';g.begin();hit(g,0);out(g,0);assert.deepEqual(g.buzzes,[]);
+});
+test('nothing buzzes on the start screen',()=>{
+  const g=buzzing();hit(g,0);out(g,0);assert.equal(g.mode,'menu');assert.deepEqual(g.buzzes,[]);
+});
+test('a browser phone uses its own vibration',()=>{
+  const buzzes=[];
+  /* browsers refuse vibrate() unless it is called on navigator */
+  function vibrate(ms){buzzes.push(this?.vibrate===vibrate?ms:'detached')}
+  const g=buzzing({koiApp:undefined,vibrate});g.begin();
+  hit(g,0);assert.deepEqual(buzzes,[12]);
+  out(g,0);assert.deepEqual(buzzes,[12,45]);
+});
+test('a vibration that fails or is missing does not stop the game',()=>{
+  for(const koiApp of[{},{buzz(){throw new Error('no motor')}}]){
+    const g=buzzing({koiApp});g.begin();hit(g,0);out(g,0);assert.deepEqual(g.score,[0,1]);
+  }
+});
+test('the choice is offered where vibration works',()=>{
+  assert.equal(buzzing().el('f-buzz').hidden,false);
+  assert.equal(load(F,{coarse:true,vibrate(){}}).el('f-buzz').hidden,false);
+});
+test('the choice is hidden where vibration is impossible',()=>{
+  const g=load(F,{coarse:true});assert.equal(g.el('f-buzz').hidden,true);
+});
+test('the choice is hidden on a computer',()=>{
+  const g=load(F,{coarse:false,vibrate(){}});assert.equal(g.el('f-buzz').hidden,true);
+});
+test('a computer does not vibrate even if its browser could',()=>{
+  const buzzes=[],g=buzzing({coarse:false,koiApp:undefined,vibrate:ms=>buzzes.push(ms)});
+  g.begin();hit(g,0);out(g,0);assert.deepEqual(buzzes,[]);
+});
+test('older saved settings load with vibration on',()=>{
+  const{S}=load(F,{saved:{pond:'moon',goal:'11'}});
+  assert.equal(S.pond,'moon');assert.equal(S.goal,'11');assert.equal(S.buzz,'on');
+});
+test('Reset turns vibration back on',()=>{
+  const g=load(F,{saved:{buzz:'off'}});assert.equal(g.S.buzz,'off');
+  g.el('reset').onclick();assert.equal(g.S.buzz,'on');
+});
