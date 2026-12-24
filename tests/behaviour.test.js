@@ -1,6 +1,5 @@
-const test=require('node:test'),assert=require('node:assert'),load=require('./load'),{F,speed,rally}=require('./helpers');
+const test=require('node:test'),assert=require('node:assert'),load=require('./load'),{F,speed,rally,touch}=require('./helpers');
 const near=(a,b,m)=>assert.ok(Math.abs(a-b)<.5,`${m}: got ${a}, wanted ${b}`);
-const touch=(g,t,id,x,y)=>{const e={type:t,pointerId:id,pointerType:'touch',clientX:x*1000,clientY:y*620,target:{closest:()=>null}};g.el('stage').fire(t,e);g.win.fire(t,e)};
 const two=()=>{const g=load(F);g.S.players='2';g.begin();return g};
 test('a finger keeps steering the koi it started on after crossing the middle',()=>{const g=two();touch(g,'pointerdown',5,.2,.25);touch(g,'pointermove',5,.7,.8);near(g.fish[0].to,496,'left koi');assert.equal(g.fish[1].to,null)});
 test('two fingers steer two koi',()=>{const g=two();touch(g,'pointerdown',1,.1,.3);touch(g,'pointerdown',2,.9,.7);touch(g,'pointermove',1,.6,.4);touch(g,'pointermove',2,.4,.6);near(g.fish[0].to,248,'left');near(g.fish[1].to,372,'right')});

@@ -37,6 +37,7 @@ h1{margin:0;font:400 clamp(44px,9vw,92px)/1 "Dela Gothic One",Impact,sans-serif;
 .go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}
 .go.alt{background:#fff;color:#0b2b33}
 #stage :focus-visible{outline-color:#fff}
+#custom{display:none}
 .hud{position:absolute;top:12px;right:12px;display:flex;gap:8px}
 #stage.on .hud{right:50%;transform:translateX(50%)}
 #stage.on.tall .hud{inset:0;transform:none;padding:0 4px;align-items:center;justify-content:space-between;pointer-events:none}
@@ -57,6 +58,8 @@ kbd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;bac
   main{padding:0}
   #stage{height:100dvh}
   .hud{top:calc(12px + env(safe-area-inset-top))}
+  .row{flex-direction:column;align-items:center}
+  #custom{display:block}
 }
 /* never seen: its padding tells the script how far cut-outs reach in */
 #safe{position:absolute;top:0;left:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -68,7 +71,7 @@ kbd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;bac
   <div class="keys" id="k1" aria-hidden="true" hidden><kbd>↑</kbd><kbd>↓</kbd></div>
   <div id="over">
     <h1 id="title">Koi Rally</h1>
-    <div class="row"><button class="go" id="play">Play</button><button class="go alt" id="again" hidden>Restart</button></div>
+    <div class="row"><button class="go" id="play">Play</button><button class="go alt" id="again" hidden>Restart</button><button class="go alt" id="custom">Customise</button></div>
   </div>
   <div class="hud">
     <button id="pause" aria-label="Pause" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
@@ -88,8 +91,8 @@ legend,.lab{padding:0;margin-bottom:7px;font-weight:700;display:block}
 .opts input:checked~canvas{box-shadow:0 0 0 3px var(--page),0 0 0 6px var(--ink)}
 .opts input:checked~span{font-weight:700}
 .opts input:focus-visible~canvas,.opts input:focus-visible~b{outline:3px solid var(--acc);outline-offset:7px}
-.seg b{display:grid;place-items:center;min-height:44px;border-radius:12px;border:2px solid var(--ink);font-weight:700;font-size:15px}
-.seg input:checked~b{background:var(--ink);color:var(--page)}
+.seg b,#tabs button{display:grid;place-items:center;min-height:44px;border-radius:12px;border:2px solid var(--ink);font-weight:700;font-size:15px}
+.seg input:checked~b,#tabs [aria-pressed=true]{background:var(--ink);color:var(--page)}
 fieldset:disabled{opacity:.4}
 input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--ink)}
@@ -101,19 +104,38 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 .end #mix{background:var(--ink);color:var(--page)}
 @media(max-width:560px){#tray{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:1000px){#tray{grid-template-columns:minmax(0,1fr);overflow-y:auto;gap:15px}}
+.head{display:none}
+/* phones: the settings are a panel that slides up under a shorter pond, one tab at a time */
+@media(max-width:560px) and (orientation:portrait){
+  #tray{position:fixed;inset:auto 0 0;height:52dvh;padding:0 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:112px;background:linear-gradient(var(--page),var(--page)) 0 24px no-repeat;transform:translateY(100%);transition:transform .25s ease-out}
+  /* .head draws the round corners, and the background above starts below them: Chrome paints black behind the corners of a rounded box that scrolls */
+  .panel #tray{transform:none}
+  .panel #stage{height:48dvh}
+  body.panel{background:var(--w2)} /* water behind the panel's round corners, and under it as it slides */
+  #tray:not([data-tab=look]) [data-tab=look],#tray:not([data-tab=match]) [data-tab=match],#tray:not([data-tab=pond]) [data-tab=pond]{display:none}
+  .head{display:block;position:sticky;top:0;z-index:1;margin:0 -20px;padding:0 20px 8px;border-radius:24px 24px 0 0;background:var(--page)}
+  #grip{display:grid;place-items:center;width:100%;height:44px;padding:0;border:0;background:none;outline-offset:-6px;touch-action:none}
+  #grip::before{content:"";width:56px;height:6px;border-radius:3px;background:var(--ink);opacity:.6}
+  #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #tabs button{padding:0;background:none}
+}
 </style>
-<section id="tray" aria-label="Customise">
-  <fieldset id="f-pond"></fieldset>
-  <fieldset id="f-ball"></fieldset>
-  <fieldset id="f-koi0"></fieldset>
-  <fieldset id="f-koi1"></fieldset>
-  <fieldset id="f-players"></fieldset>
-  <fieldset id="f-level"></fieldset>
-  <fieldset id="f-pads"></fieldset>
-  <fieldset id="f-goal"></fieldset>
-  <div><label class="lab" for="speed">Ball speed</label><input type="range" id="speed" min="60" max="170" step="5"></div>
-  <div><label class="lab" for="len">Koi length</label><input type="range" id="len" min="80" max="210" step="5"></div>
-  <div class="end"><button id="mix">Surprise me</button><button id="reset">Reset</button></div>
+<section id="tray" aria-label="Customise" data-tab="look">
+  <div class="head">
+    <button id="grip" aria-label="Close settings"></button>
+    <div id="tabs" role="group" aria-label="Settings"><button id="t-look" aria-pressed="true">Look</button><button id="t-match" aria-pressed="false">Match</button><button id="t-pond" aria-pressed="false">Pond</button></div>
+  </div>
+  <fieldset id="f-pond" data-tab="look"></fieldset>
+  <fieldset id="f-ball" data-tab="look"></fieldset>
+  <fieldset id="f-koi0" data-tab="look"></fieldset>
+  <fieldset id="f-koi1" data-tab="look"></fieldset>
+  <fieldset id="f-players" data-tab="match"></fieldset>
+  <fieldset id="f-level" data-tab="match"></fieldset>
+  <fieldset id="f-pads" data-tab="pond"></fieldset>
+  <fieldset id="f-goal" data-tab="match"></fieldset>
+  <div data-tab="pond"><label class="lab" for="speed">Ball speed</label><input type="range" id="speed" min="60" max="170" step="5"></div>
+  <div data-tab="pond"><label class="lab" for="len">Koi length</label><input type="range" id="len" min="80" max="210" step="5"></div>
+  <div class="end"><button id="mix" data-tab="look">Surprise me</button><button id="reset" data-tab="pond">Reset</button></div>
 </section>
 </main>
 
@@ -253,7 +275,8 @@ function fit(){
   tall=PHONE.matches;$('stage').classList.toggle('tall',tall);sc=(tall?cv.width:cv.height)/H;
   const nw=(tall?cv.height:cv.width)/sc;ball.x*=nw/W;W=nw;[shX,shY]=tall?[-10,7]:[7,10];
   const safe=getComputedStyle($('safe'));
-  ends=tall?[safe.paddingBottom,safe.paddingTop].map(p=>PX+max(parseFloat(p),12)*d/sc):[PX,PX]; /* 12px clears rounded corners */
+  ends=tall?[opened()?0:safe.paddingBottom,safe.paddingTop].map(p=>PX+max(parseFloat(p),12)*d/sc):[PX,PX]; /* 12px clears rounded corners. The panel covers a cut-out at the bottom */
+  drift(); /* lily pads sit at fractions of the pond's length, and nothing else moves them while paused */
   if(tall)scrollTo(0,0); /* this layout can't scroll, so undo any scrolling from before a rotation or reload */
   if(ball.sp>0)pace(); /* ball speed depends on pond length */
   $('k0').style.left=(ends[0]+46)*sc/d+'px';$('k1').style.right=(ends[1]+46)*sc/d+'px';names();scene();
@@ -364,7 +387,7 @@ function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)()
 
 /* ---------- screens ---------- */
 function show(m,title){
-  mode=m;const on=m==='play';$('over').hidden=on;$('pause').hidden=!on;$('stage').classList.toggle('on',on);
+  closePanel();mode=m;const on=m==='play';$('over').hidden=on;$('pause').hidden=!on;$('stage').classList.toggle('on',on);
   if(title)$('title').textContent=title;
   $('play').textContent=m==='pause'?'Resume':m==='over'?'Play again':'Play';$('again').hidden=m!=='pause';
   $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||S.players==='1';held={};
@@ -389,6 +412,7 @@ const MAP={KeyW:['u',0],KeyA:['u',0],KeyS:['d',0],KeyD:['d',0],ArrowUp:['u',1],A
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   const m=MAP[e.code],form=e.target.closest?.('button,input');
+  if(opened()){if(e.code==='Escape'||e.code==='KeyP'||e.code==='Space'&&!form){e.preventDefault();closePanel()}return}
   if(m&&mode==='play'){held[m[0]+(S.players==='1'?0:m[1])]=true;e.preventDefault()}
   else if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){if(mode==='play')pause();else if(mode==='pause')resume()}
   else if(e.code==='Space'&&!form&&!e.repeat){e.preventDefault();mode==='play'?pause():mode==='pause'?resume():begin()}
@@ -437,6 +461,38 @@ function sync(){
 $('tray').addEventListener('input',e=>{const t=e.target;if(t.type==='radio')S[t.name]=t.value;else S[t.id]=+t.value;if(t.id==='speed')pace();save();t.type==='radio'?sync():0});
 $('mix').onclick=()=>{for(const g of['pond','ball','koi0','koi1']){const o=GROUPS[g][1].filter(x=>x[0]!==S[g]);S[g]=o[Math.floor(random()*o.length)][0]}save();sync()};
 $('reset').onclick=()=>{S={...DEF,sound:S.sound};pace();save();sync()};
+
+/* ---------- settings panel on phones ---------- */
+const TABS=['look','match','pond'],opened=()=>document.body.classList.contains('panel');
+function setTab(name){
+  $('tray').dataset.tab=name;$('tray').scrollTop=0;
+  for(const t of TABS)$('t-'+t).setAttribute('aria-pressed',t===name);
+  thumbs(); /* pictures in a hidden tab have no size, so they were skipped */
+}
+function openPanel(){
+  if(opened()||!PHONE.matches)return;
+  pause();document.body.classList.add('panel');$('over').hidden=true;$('tray').inert=false;
+  setTab('look');$('grip').focus({preventScroll:true});
+}
+function closePanel(){
+  if(!opened())return;
+  document.body.classList.remove('panel');$('over').hidden=mode==='play';$('tray').inert=PHONE.matches;
+  $('custom').focus({preventScroll:true});
+}
+$('custom').onclick=openPanel;$('grip').onclick=closePanel;
+for(const t of TABS)$('t-'+t).onclick=()=>setTab(t);
+/* on click, not on touch-down: that would put Resume under the finger, and the same tap could press it */
+$('stage').addEventListener('click',e=>{if(!e.target.closest('button'))closePanel()});
+let grab=null; /* where a drag on the handle began */
+$('grip').addEventListener('pointerdown',e=>{grab=e.clientY;$('grip').setPointerCapture(e.pointerId)});
+$('grip').addEventListener('pointermove',e=>{if(grab!==null&&e.clientY-grab>60){grab=null;closePanel()}});
+for(const t of['pointerup','pointercancel'])$('grip').addEventListener(t,()=>grab=null);
+const reach=()=>{closePanel();$('tray').inert=PHONE.matches}; /* off screen on phones until opened, always in reach elsewhere */
+PHONE.addEventListener('change',reach);reach();
+window.koi={ /* for the Android app. back() says whether it had something to do */
+  back(){if(opened())closePanel();else if(mode==='play')pause();else return false;return true},
+  pause
+};
 
 /* ---------- start ---------- */
 const hot=window.claude?.hot;
