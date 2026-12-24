@@ -1,12 +1,10 @@
-const test=require('node:test'),assert=require('node:assert'),load=require('./load'),bot=require('./bot'),path=require('path');const F=process.env.GAME||path.join(__dirname,'../index.html');
+const test=require('node:test'),assert=require('node:assert'),load=require('./load'),{F,speed,rally}=require('./helpers');
 const near=(a,b,m)=>assert.ok(Math.abs(a-b)<.5,`${m}: got ${a}, wanted ${b}`);
 const touch=(g,t,id,x,y)=>{const e={type:t,pointerId:id,pointerType:'touch',clientX:x*1000,clientY:y*620,target:{closest:()=>null}};g.el('stage').fire(t,e);g.win.fire(t,e)};
 const two=()=>{const g=load(F);g.S.players='2';g.begin();return g};
 test('a finger keeps steering the koi it started on after crossing the middle',()=>{const g=two();touch(g,'pointerdown',5,.2,.25);touch(g,'pointermove',5,.7,.8);near(g.fish[0].to,496,'left koi');assert.equal(g.fish[1].to,null)});
 test('two fingers steer two koi',()=>{const g=two();touch(g,'pointerdown',1,.1,.3);touch(g,'pointerdown',2,.9,.7);touch(g,'pointermove',1,.6,.4);touch(g,'pointermove',2,.4,.6);near(g.fish[0].to,248,'left');near(g.fish[1].to,372,'right')});
 test('a lifted finger can come back on the other side with the same id',()=>{const g=two();touch(g,'pointerdown',5,.2,.25);touch(g,'pointerup',5,.2,.25);touch(g,'pointerdown',5,.8,.5);touch(g,'pointermove',5,.8,.6);near(g.fish[1].to,372,'right');near(g.fish[0].to,155,'left')});
-const speed=(g,v)=>g.el('tray').fire('input',{target:{type:'range',id:'speed',value:String(v)}});
-const rally=(n)=>{const g=load(F);g.S.pads='0';g.setPads();g.begin();const p=bot(g);let h=0,pv=0;while(h<n){p(1/240);if(g.ball.wait>0)h=pv=0;else{if(pv*g.ball.vx<0)h++;pv=g.ball.vx}}return g};
 test('moving the speed slider keeps the speed built up in the rally',()=>{const g=rally(8),was=g.ball.sp;assert.ok(was>550,'rally built speed '+was);speed(g,120);near(g.ball.sp,Math.min(was*1.2,1250),'faster');speed(g,100);near(g.ball.sp,was,'back')});
 test('dragging the slider to max and back restores the ball exactly',()=>{const g=rally(8),{sp,vx,vy}=g.ball;speed(g,170);speed(g,60);speed(g,100);near(g.ball.sp,sp,'sp');near(g.ball.vx,vx,'vx');near(g.ball.vy,vy,'vy')});
 const goal=(g,v)=>g.el('tray').fire('input',{target:{type:'radio',name:'goal',value:v}});

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Koi Rally</title>
 <meta name="description" content="A Pong-style arcade game played in a koi pond. Two swimming koi act as the paddles and bat a floating yuzu across the water. You can play against the computer or with a second person, and change the pond, the koi, the ball, the speed and the lily pads.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 @font-face{font-family:"Dela Gothic One";font-weight:400;font-display:swap;src:url(fonts/dela-gothic-one.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Zen Maru Gothic";font-weight:500;font-display:swap;src:url(fonts/zen-maru-gothic-500.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -51,9 +51,18 @@ kbd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;bac
 @media(max-width:560px){#stage{height:max(430px,68dvh)}.keys{display:none}}
 @media(hover:none){.keys{display:none}}
 @media(min-width:1000px){#stage{height:100%}}
+/* phones: the pond fills the screen. The script's PHONE uses the same query */
+@media(max-width:560px) and (orientation:portrait){
+  body{overflow:hidden}
+  #stage{height:100dvh}
+  .hud{top:calc(12px + env(safe-area-inset-top))}
+}
+/* never seen: its padding tells the script how far cut-outs reach in */
+#safe{position:absolute;top:0;left:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 </style>
 <section id="stage" aria-label="Pond">
   <canvas id="pond"></canvas>
+  <div id="safe" aria-hidden="true"></div>
   <div class="keys" id="k0" aria-hidden="true"><kbd>W</kbd><kbd>S</kbd></div>
   <div class="keys" id="k1" aria-hidden="true" hidden><kbd>↑</kbd><kbd>↓</kbd></div>
   <div id="over">
@@ -112,6 +121,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 const $=i=>document.getElementById(i), TAU=Math.PI*2, {sin,cos,abs,min,max,hypot,random,sign}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v));
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const PHONE=matchMedia('(max-width:560px) and (orientation:portrait)');
 
 /* ---------- things you can choose ---------- */
 const PONDS={
@@ -234,13 +244,17 @@ function tint(){const t=document.createElement('canvas');t.width=t.height=256;co
 const cv=$('pond'),ctx=cv.getContext('2d'),bg=document.createElement('canvas'),bx=bg.getContext('2d');
 const H=620,EDGE=26,PX=50,BR=15;
 let W=1000,tall=false,sc=1,shX=7,shY=10;
+let ends=[PX,PX]; /* how far each koi swims from its own end: left and right, or bottom and top on phones */
 const view=c=>tall?c.setTransform(0,-sc,sc,0,0,W*sc):c.setTransform(sc,0,0,sc,0,0);
 function fit(){
   const b=cv.getBoundingClientRect(),d=min(devicePixelRatio||1,2);if(!b.width||!b.height)return;
   cv.width=bg.width=Math.round(b.width*d);cv.height=bg.height=Math.round(b.height*d);
-  tall=b.width<=560&&b.height>b.width;$('stage').classList.toggle('tall',tall);sc=(tall?cv.width:cv.height)/H;
+  tall=PHONE.matches;$('stage').classList.toggle('tall',tall);sc=(tall?cv.width:cv.height)/H;
   const nw=(tall?cv.height:cv.width)/sc;ball.x*=nw/W;W=nw;[shX,shY]=tall?[-10,7]:[7,10];
-  $('k0').style.left=$('k1').style.right=(PX+46)*sc/d+'px';names();scene();
+  const safe=getComputedStyle($('safe'));
+  ends=tall?[safe.paddingBottom,safe.paddingTop].map(p=>PX+max(parseFloat(p),12)*d/sc):[PX,PX]; /* 12px clears rounded corners */
+  if(ball.sp>0)pace(); /* ball speed depends on pond length */
+  $('k0').style.left=(ends[0]+46)*sc/d+'px';$('k1').style.right=(ends[1]+46)*sc/d+'px';names();scene();
 }
 function scene(){
   const p=PONDS[S.pond];bx.setTransform(1,0,0,1,0,0);
@@ -266,7 +280,7 @@ const LEVEL={easy:[270,95,.3],medium:[400,62,.5],hard:[640,30,.85]};
 const L=()=>+S.len;
 function setPads(){const n=+S.pads;pads=[[.5,.27],[.5,.73],[.33,.5],[.67,.5]].slice(0,n).map((p,i)=>({fx:p[0],fy:p[1],r:n>2?34:40,a:i*1.7,hit:0,i}))}
 const TOP=1250,base=()=>430*S.speed/100*clamp(W/1000,.8,1.5);
-function pace(){const n=min(base()*ball.up,TOP),m=n/ball.sp;ball.vx*=m;ball.vy*=m;ball.sp=n} /* after the speed setting changes */
+function pace(){const n=min(base()*ball.up,TOP),m=n/ball.sp;ball.vx*=m;ball.vy*=m;ball.sp=n} /* after the speed setting or pond length changes */
 function serve(d){side=d;Object.assign(ball,{x:W/2,y:H/2,vx:0,vy:0,rot:0,wait:.9,up:1,hits:0,sp:base()});fish.forEach(f=>f.err=random()*2-1)}
 function ring(x,y,r,a){if(rings.length<70)rings.push({x,y,r,a,t:0})}
 function step(dt){
@@ -275,7 +289,7 @@ function step(dt){
     let v=0;
     if(auto||(i===1&&S.players==='1')){
       const[sp,er,tire]=LEVEL[auto?'hard':S.level],coming=i?ball.vx>0:ball.vx<0;let goal=H/2;
-      if(coming){const t=(i?W-PX-ball.x:ball.x-PX)/max(60,abs(ball.vx));let y=ball.y+ball.vy*t;const lo=EDGE+BR,hi=H-EDGE-BR,sp2=hi-lo;y=((y-lo)%(2*sp2)+2*sp2)%(2*sp2);goal=lo+(y>sp2?2*sp2-y:y)+f.err*(er+len*.25+tire*ball.hits*len/130)}
+      if(coming){const t=(i?W-ends[1]-ball.x:ball.x-ends[0])/max(60,abs(ball.vx));let y=ball.y+ball.vy*t;const lo=EDGE+BR,hi=H-EDGE-BR,sp2=hi-lo;y=((y-lo)%(2*sp2)+2*sp2)%(2*sp2);goal=lo+(y>sp2?2*sp2-y:y)+f.err*(er+len*.25+tire*ball.hits*len/130)}
       f.aim+=(goal-f.aim)*min(1,dt*7);const d=f.aim-f.y;v=clamp(d*9,-sp,sp)*(coming?1:.5);
     }else{
       const k=(held['d'+i]?1:0)-(held['u'+i]?1:0);
@@ -289,7 +303,7 @@ function step(dt){
   drip+=dt;if(drip>.085){drip=0;ring(ball.x,ball.y,34,.38)}
   if(ball.y<EDGE+BR&&ball.vy<0||ball.y>H-EDGE-BR&&ball.vy>0){ball.vy*=-1;ring(ball.x,ball.y,60,.6);blip(300,190,.09,.1)}
   fish.forEach((f,i)=>{
-    const s=i?-1:1,x=i?W-PX:PX,gap=(ball.x-x)*s;
+    const s=i?-1:1,x=i?W-ends[1]:ends[0],gap=(ball.x-x)*s;
     if(ball.vx*s<0&&gap<BR+15&&gap>-16&&abs(ball.y-f.y)<len/2+BR*.8){
       const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.hits++;ball.up=min(ball.up*1.045,TOP/base());ball.sp=base()*ball.up;
       ball.vx=cos(a)*ball.sp*s;ball.vy=sin(a)*ball.sp+f.v*.1;ball.x=x+s*(BR+15);f.bend=(i?1:-1)*(i?-1:1)*11;
@@ -322,7 +336,7 @@ function draw(){
   c.globalAlpha=1;const sh='rgba(0,25,50,.26)';
   for(const q of pads){const r=q.r*(1+q.hit*.1);drawPad(c,q.x+shX*.7,q.y+shY*.7,r,q.rot,sh);drawPad(c,q.x,q.y,r,q.rot,0,1)}
   const swim=f=>4+min(abs(f.v),700)*.008;
-  fish.forEach((f,i)=>{const a=[i?W-PX:PX,f.y,len,S['koi'+i],i?-1:1,f.ph,swim(f),f.bend];
+  fish.forEach((f,i)=>{const a=[i?W-ends[1]:ends[0],f.y,len,S['koi'+i],i?-1:1,f.ph,swim(f),f.bend];
     c.save();c.translate(shX*1.6,shY*1.6);c.globalAlpha=.24;drawKoi(c,...a,'#001932');c.restore();drawKoi(c,...a)});
   if(mode!=='over'){const pop=ball.wait>0?1+max(0,ball.wait-.65)*2.4:1;
     c.fillStyle=sh;c.beginPath();c.arc(ball.x+shX,ball.y+shY,BR,0,TAU);c.fill();drawBall(c,ball.x,ball.y,BR*pop,S.ball,ball.rot)}
@@ -428,7 +442,7 @@ function boot(d){
   if(d?.S)S=clean(d.S);
   sync();fit();serve(1);show('menu');
   if(d?.score&&d.live){score=d.score.map(n=>+n||0);show('pause','Paused')}
-  const ro=new ResizeObserver(()=>{fit();thumbs()});ro.observe($('stage'));
+  const ro=new ResizeObserver(()=>{fit();thumbs()});ro.observe($('stage'));ro.observe($('safe'),{box:'border-box'}); /* cut-outs can be reported late */
   document.fonts?.load('190px "Dela Gothic One"').catch(()=>{});
   requestAnimationFrame(frame);
 }
