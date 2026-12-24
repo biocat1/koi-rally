@@ -182,7 +182,8 @@ test('Back leaves from the start and match-over screens',()=>{
 });
 test('tapping the pond only closes the panel',()=>{
   const g=phone();g.begin();g.pause();g.fish[0].to=null;g.el('custom').onclick();
-  touch(g,'pointerdown',1,.5,.5);
+  touch(g,'pointerdown',1,.5,.5);assert.ok(open(g));
+  g.el('stage').fire('click',{target:{closest:()=>null}});
   assert.ok(!open(g));assert.equal(g.mode,'pause');assert.equal(g.fish[0].to,null);
 });
 test('changing to a wide screen closes the panel and frees the settings',()=>{
@@ -197,7 +198,7 @@ test('changing to a wide screen closes the panel and frees the settings',()=>{
 - [ ] **Step 3:** Add `#custom` to the button row as a `.go.alt`, and `#grip` and `#tabs` at the top of `#tray`. Show all three only in the phone media query. Give each existing setting a `data-tab` and hide other tabs with CSS. **Do not reorder or wrap the existing settings**, so the computer layout and its keyboard order stay the same.
 - [ ] **Step 4:** Style the panel at the bottom of the screen, `52dvh` tall, scrolling inside, with bottom cut-out padding. With `body.panel`, the pond's height becomes `48dvh` in one step while the panel slides over 0.25s. The existing reduced-motion rule removes the slide. The pond's bottom inset is 0 while the panel is open.
 - [ ] **Step 5:** Implement the functions. `setTab` and `openPanel` must call `thumbs()`, because pictures in a hidden tab have no size and are skipped. `openPanel` moves focus to `#grip`, and `closePanel` moves it to `#custom`.
-- [ ] **Step 6:** `#grip` closes on tap, and on a downward drag of more than 60px.
+- [ ] **Step 6:** Close the panel on the pond's `click`, not on `pointerdown`. Closing on touch-down would bring back Resume under the finger, and the same tap could press it. `#grip` closes on tap, and on a downward drag of more than 60px.
 - [ ] **Step 7:** Run `npm test` and `npm run test:balance`. Both pass.
 - [ ] **Step 8:** In a browser at 412×915 and 375×667: open the panel from start, pause and match over; try every tab; confirm both koi are visible above the panel and change as you choose. At 1280×800, compare the settings with the live website: identical.
 - [ ] **Step 9:** Commit: `Add slide-up settings panel on phones`
