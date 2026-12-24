@@ -32,6 +32,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr);padding:0 env(safe-area-in
 #over[hidden]{display:none}
 #over>*{pointer-events:auto}
 h1{margin:0;font:400 clamp(44px,9vw,92px)/1 "Dela Gothic One",Impact,sans-serif;color:#fff;text-shadow:0 5px 0 var(--deep);text-wrap:balance}
+#recap{margin:-6px 0 0;padding:6px 16px;border-radius:17px;background:var(--deep);color:#fff;font-weight:700}
+#recap[hidden]{display:none}
 .row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .go{min-height:54px;padding:8px 34px;border:0;border-radius:27px;background:var(--acc);color:var(--on);font:400 20px/1 "Dela Gothic One",Impact,sans-serif;box-shadow:0 5px 0 var(--deep)}
 .go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}
@@ -71,6 +73,7 @@ kbd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;bac
   <div class="keys" id="k1" aria-hidden="true" hidden><kbd>↑</kbd><kbd>↓</kbd></div>
   <div id="over">
     <h1 id="title">Koi Rally</h1>
+    <p id="recap" hidden></p>
     <div class="row"><button class="go" id="play">Play</button><button class="go alt" id="again" hidden>Restart</button><button class="go alt" id="custom">Customise</button></div>
   </div>
   <div class="hud">
@@ -83,7 +86,7 @@ kbd{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;bac
 <style>
 #tray{padding:20px 20px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px;align-content:start}
 fieldset{border:0;margin:0;padding:0}
-legend,.lab{padding:0;margin-bottom:7px;font-weight:700;display:block}
+legend,.lab{padding:0;margin:0;font-size:inherit;margin-bottom:7px;font-weight:700;display:block}
 .opts{display:grid;gap:8px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
 .opts label{position:relative;display:block;cursor:pointer;text-align:center;font-size:14px;line-height:1.25}
 .opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -99,6 +102,8 @@ input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;ba
 input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--ink)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:var(--acc);border:4px solid var(--page);box-shadow:0 0 0 2px var(--ink)}
 input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--acc);border:4px solid var(--page);box-shadow:0 0 0 2px var(--ink)}
+#records dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0}
+#records dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 .end{grid-column:1/-1;display:flex;gap:10px}
 .end button{flex:1;min-height:46px;border-radius:23px;border:2px solid var(--ink);background:none;font-weight:700}
 .end #mix{background:var(--ink);color:var(--page)}
@@ -135,6 +140,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <fieldset id="f-buzz" data-tab="match"></fieldset>
   <div data-tab="pond"><label class="lab" for="speed">Ball speed</label><input type="range" id="speed" min="60" max="170" step="5"></div>
   <div data-tab="pond"><label class="lab" for="len">Koi length</label><input type="range" id="len" min="80" max="210" step="5"></div>
+  <div id="records" data-tab="match"><h2 class="lab" id="records-h">Records against the computer</h2><dl aria-labelledby="records-h">
+    <dt>Longest rally</dt><dd id="r-rally"></dd><dt>Wins on Easy</dt><dd id="r-easy"></dd><dt>Wins on Medium</dt><dd id="r-medium"></dd><dt>Wins on Hard</dt><dd id="r-hard"></dd><dt>Wins in a row now</dt><dd id="r-streak"></dd><dt>Most wins in a row</dt><dd id="r-best"></dd>
+  </dl></div>
   <div class="end"><button id="mix" data-tab="look">Surprise me</button><button id="reset" data-tab="pond">Reset</button></div>
 </section>
 </main>
@@ -189,6 +197,21 @@ function clean(o){
 let S={...DEF};
 try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+/* ---------- records: matches against the computer ---------- */
+const RKEY='koi-rally-records',LEVELS=['easy','medium','hard'];
+function cleanRec(o){
+  const n=v=>Number.isSafeInteger(v)&&v>0?v:0;o=o&&typeof o==='object'?o:{};
+  const streak=n(o.streak);return{rally:n(o.rally),wins:Object.fromEntries(LEVELS.map(l=>[l,n(o.wins?.[l])])),streak,best:max(n(o.best),streak)};
+}
+let REC=cleanRec();
+try{REC=cleanRec(JSON.parse(localStorage.getItem(RKEY)))}catch(e){}
+const saveRec=()=>{try{localStorage.setItem(RKEY,JSON.stringify(REC))}catch(e){}};
+/* this match: whether it has had one player all along, the easiest level it was played at, its longest rally and the one to beat */
+let solo=false,easiest=1,longest=0,toBeat=0;
+/* called whenever play starts or goes on, so that changing settings half-way can't earn a harder win */
+function witness(){solo&&=S.players==='1';easiest=min(easiest,LEVELS.indexOf(S.level))}
+function showRec(){for(const k of['rally','streak','best'])$('r-'+k).textContent=REC[k];for(const l of LEVELS)$('r-'+l).textContent=REC.wins[l]}
 
 /* ---------- drawing ---------- */
 const prof=u=>u<.3?Math.sqrt(max(0,1-((.3-u)/.3)**2)):1-((u-.3)/.6)**1.6*.8;
@@ -348,7 +371,7 @@ function step(dt){
   fish.forEach((f,i)=>{
     const s=i?-1:1,x=i?W-ends[1]:ends[0],gap=(ball.x-x)*s;
     if(ball.vx*s<0&&gap<BR+15&&gap>-16&&abs(ball.y-f.y)<len/2+BR*.8){
-      const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.hits++;ball.up=min(ball.up*1.045,TOP/base());ball.sp=base()*ball.up;
+      const q=clamp((ball.y-f.y)/(len/2),-1,1),a=q*.95;ball.hits++;if(solo&&mode==='play'){longest=max(longest,ball.hits);REC.rally=max(REC.rally,longest)}ball.up=min(ball.up*1.045,TOP/base());ball.sp=base()*ball.up;
       ball.vx=cos(a)*ball.sp*s;ball.vy=sin(a)*ball.sp+f.v*.1;ball.x=x+s*(BR+15);f.bend=(i?1:-1)*(i?-1:1)*11;
       fish[1-i].err=random()*2-1;ring(ball.x,ball.y,110,.95);ring(ball.x,ball.y,64,.8);blip(520+ball.sp*.35,250,.16,.22);
       if(i===0||S.players==='2')buzz('hit'); /* the computer's hits stay still */
@@ -360,7 +383,7 @@ function step(dt){
   if(ball.x<-30||ball.x>W+30){
     const w=ball.x<0?1:0;ring(clamp(ball.x,0,W),ball.y,260,1);ring(clamp(ball.x,0,W),ball.y,170,1);
     if(mode==='play'){
-      score[w]++;$('live').textContent=score.join(' to ');blip(w&&S.players==='1'?260:440,w&&S.players==='1'?150:880,.4,.22);buzz('point');
+      score[w]++;$('live').textContent=score.join(' to ');if(solo&&longest>=REC.rally)saveRec();blip(w&&S.players==='1'?260:440,w&&S.players==='1'?150:880,.4,.22);buzz('point');
       if(!calm.matches)for(let i=0;i<26;i++)petals.push({x:w?W*.75:W*.25,y:H/2,vx:(random()-.5)*560,vy:(random()-.5)*560,a:random()*6,s:7+random()*8,t:0});
       if(score[w]>=+S.goal){serve(1);return finish(w)}
     }
@@ -415,13 +438,14 @@ function buzz(kind){ /* 'hit' or 'point' */
 
 /* ---------- screens ---------- */
 function show(m,title){
+  if(m==='play')witness();else if(solo){saveRec();showRec()}
   closePanel();mode=m;const on=m==='play';$('over').hidden=on;$('pause').hidden=!on;$('stage').classList.toggle('on',on);
   if(title)$('title').textContent=title;
-  $('play').textContent=m==='pause'?'Resume':m==='over'?'Play again':'Play';$('again').hidden=m!=='pause';
+  $('play').textContent=m==='pause'?'Resume':m==='over'?'Play again':'Play';$('again').hidden=m!=='pause';$('recap').hidden=m!=='over'||!solo;
   $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||S.players==='1';held={};
   window.koiApp?.playing?.(on); /* the app keeps the screen on during a match */
 }
-function begin(){wake();score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
+function begin(){wake();solo=true;easiest=2;longest=0;toBeat=REC.rally;score=[0,0];petals=[];rings=[];fish.forEach(f=>{f.y=f.aim=H/2;f.to=null});serve(random()<.5?-1:1);show('play');document.activeElement?.blur()}
 function resume(){
   wake();const[a,b]=score;
   if(a!==b&&max(a,b)>=+S.goal)finish(a>b?0:1);else show('play'); /* the target may have been lowered while paused */
@@ -430,7 +454,11 @@ function resume(){
 function pause(){if(mode==='play')show('pause','Paused')}
 function finish(w){
   const names=tall?['Bottom','Top']:['Left','Right'];
-  show('over',S.players==='1'?(w?'You lose':'You win'):names[w]+' koi wins');$('live').textContent=$('title').textContent+' '+score.join(' to ');
+  if(solo){
+    if(w)REC.streak=0;else{REC.wins[LEVELS[easiest]]++;REC.streak++;REC.best=max(REC.best,REC.streak)}
+    $('recap').textContent=`Longest rally: ${longest} hit${longest===1?'':'s'}`+(longest>toBeat?'. New best!':'');
+  }
+  show('over',S.players==='1'?(w?'You lose':'You win'):names[w]+' koi wins');$('live').textContent=$('title').textContent+' '+score.join(' to ')+(solo?'. '+$('recap').textContent:'');
 }
 $('play').onclick=()=>mode==='pause'?resume():begin();
 $('again').onclick=begin;$('pause').onclick=pause;
@@ -541,7 +569,7 @@ window.koi={ /* for the Android app. back() says whether it had something to do 
 const hot=window.claude?.hot;
 function boot(d){
   if(d?.S)S=clean(d.S);
-  sync();fit();serve(1);show('menu');
+  sync();showRec();fit();serve(1);show('menu');
   history.scrollRestoration=tall?'manual':'auto'; /* on phones, or a reload could scroll the pond away after fit() */
   if(d?.score&&d.live){score=d.score.map(n=>+n||0);show('pause','Paused')}
   const ro=new ResizeObserver(()=>{fit();thumbs()});ro.observe($('stage'));ro.observe($('safe'),{box:'border-box'}); /* cut-outs can be reported late */
