@@ -114,7 +114,7 @@ test('only one stream of water is ever started',()=>{
   const loops=g.audio.started.filter(x=>x==='loop').length;g.begin();assert.ok(loops>0);assert.equal(g.audio.started.filter(x=>x==='loop').length,loops);
 });
 test('leaving the game switches the sound system off at once, and coming back to play switches it on',()=>{
-  const g=load(F);g.begin();assert.equal(g.audio.state,'running');
+  const g=load(F,{saved:{music:'off'}});g.begin();assert.equal(g.audio.state,'running');
   g.document.hidden=true;g.docs.fire('visibilitychange',{});assert.equal(g.mode,'pause');assert.equal(g.audio.state,'suspended');
   g.document.hidden=false;g.docs.fire('visibilitychange',{});assert.equal(g.audio.state,'suspended');
   g.resume();assert.equal(g.audio.state,'running');
@@ -143,4 +143,67 @@ test('a win reached by lowering "First to" is not recorded',()=>{
 test('water left at full volume when the game was hidden does not come back with the sound button',()=>{
   const g=load(F);g.begin();const quiet=[];g.docs.addEventListener('visibilitychange',()=>quiet.push(g.flowing,g.flowSetNow()));
   g.document.hidden=true;g.docs.fire('visibilitychange',{});assert.deepEqual(quiet,[0,true]);
+});
+
+/* ---------- music and the sound switches ---------- */
+const press=g=>g.win.fire('pointerup',{target:{}});
+const hide=(g,yes)=>{g.document.hidden=yes;g.docs.fire('visibilitychange',{})};
+test('music starts with the first tap, and goes on through the menu, a match and its end',()=>{
+  const g=load(F);assert.equal(g.playing,0);press(g);const full=g.playing;assert.ok(full>0);
+  g.begin();assert.equal(g.playing,full);match(g,0);assert.equal(g.playing,full);
+});
+test('music is softer while paused',()=>{const g=load(F);g.begin();const full=g.playing;g.pause();assert.ok(g.playing>0&&g.playing<full*.7);g.resume();assert.equal(g.playing,full)});
+test('music and sound effects switch off and on separately, even in the middle of a match',()=>{
+  const g=load(F);g.begin();pick(g,'music','off');assert.equal(g.playing,0);assert.ok(g.flowing>0);
+  pick(g,'music','on');pick(g,'sfx','off');assert.ok(g.playing>0);assert.equal(g.flowing,0);
+  const n=g.audio.started.length;hits(g,3);assert.equal(g.audio.started.length,n,'an effect was heard');
+  pick(g,'sfx','on');hits(g,3);assert.ok(g.audio.started.length>n);
+  assert.deepEqual([JSON.parse(g.store['koi-rally']).music,JSON.parse(g.store['koi-rally']).sfx],['on','on']);
+});
+test('the switches are remembered',()=>{
+  const g=load(F,{saved:{music:'off',sfx:'off'}});press(g);g.begin();assert.equal(g.playing,0);assert.equal(g.flowing,0);
+});
+test('the sound button silences everything, and brings back only what is switched on',()=>{
+  const g=load(F),tap=()=>g.el('snd').onclick({detail:0});g.begin();pick(g,'sfx','off');
+  tap();assert.equal(g.playing,0);tap();assert.ok(g.playing>0);assert.equal(g.flowing,0);
+});
+test('switching music or effects on also ends a mute, or nothing would be heard',()=>{
+  for(const name of['music','sfx']){const g=load(F,{saved:{sound:false,[name]:'off'}});pick(g,name,'on');assert.equal(g.S.sound,true);assert.equal(g.el('snd').attrs['aria-pressed'],'true')}
+  const g=load(F,{saved:{sound:false}});pick(g,'music','off');assert.equal(g.S.sound,false);
+});
+test('Reset leaves the sound switches alone',()=>{
+  const g=load(F,{saved:{music:'off',sfx:'off',sound:false,goal:'11'}});g.el('reset').onclick();assert.deepEqual([g.S.music,g.S.sfx,g.S.sound,g.S.goal],['off','off',false,'7']);
+});
+test('music stops when you leave the game or its window, and returns with you',()=>{
+  const g=load(F);g.begin();hide(g,true);assert.equal(g.audio.state,'suspended');assert.equal(g.playing,0);
+  hide(g,false);assert.equal(g.audio.state,'running');assert.ok(g.playing>0);assert.equal(g.mode,'pause');
+  g.win.fire('blur',{});assert.equal(g.playing,0);g.win.fire('focus',{});assert.ok(g.playing>0);
+  g.win.fire('blur',{});press(g);assert.ok(g.playing>0,'a tap means you are back');
+});
+test('coming back does not start music that was never started or is off',()=>{
+  const g=load(F);hide(g,true);hide(g,false);assert.equal(g.audio.state,'suspended');
+  const h=load(F,{saved:{sound:false}});h.begin();hide(h,true);hide(h,false);assert.equal(h.playing,0);
+});
+/* plays n seconds of music the way the game does, one frame after another */
+const listen=(g,n)=>{const from=g.audio.notes.length;for(let i=0;i<n*20;i++){g.audio.currentTime+=.05;g.tune()}return g.audio.notes.slice(from)};
+test('every pond has its own music, neither empty nor crowded, with every note in time',()=>{
+  const heard=new Set;
+  for(const pond of['noon','dusk','moon','frost','sakura','lantern']){
+    const g=load(F,{records:{gate:5,wins:{easy:9}},saved:{pond}});press(g);let late=0;
+    for(let i=0;i<120*20;i++){g.audio.currentTime+=.05;const n=g.audio.notes.length;g.tune();for(const x of g.audio.notes.slice(n))if(x.at<g.audio.currentTime)late++}
+    const each=g.audio.notes.length/120;assert.ok(each>.8&&each<5,`${pond}: ${each} notes a second`);assert.equal(late,0);
+    for(const x of g.audio.notes)assert.ok(x.rate>.3&&x.rate<6,pond+' rate '+x.rate);
+    heard.add(JSON.stringify(g.SONGS[pond]));
+  }
+  assert.equal(heard.size,6);
+});
+test('no notes are written while the music is off, and none pile up after a gap',()=>{
+  const g=load(F,{saved:{music:'off'}});g.begin();assert.equal(listen(g,20).length,0);
+  pick(g,'music','on');assert.ok(listen(g,10).length>5);g.audio.currentTime+=300;const n=g.audio.notes.length;g.tune();assert.ok(g.audio.notes.length-n<12);
+});
+test('music leaves the game\'s dice alone',()=>{
+  const g=load(F);g.begin();const dice=Math.random;let rolls=0;Math.random=()=>{rolls++;return dice()};listen(g,60);Math.random=dice;assert.equal(rolls,0);
+});
+test('on phones the sound settings have their own tab',()=>{
+  const g=load(F,{phone:true,width:412,height:915});g.el('custom').onclick();g.el('t-sound').onclick();assert.equal(g.el('tray').dataset.tab,'sound');assert.equal(g.el('t-sound').attrs['aria-pressed'],'true');assert.equal(g.el('t-look').attrs['aria-pressed'],'false');
 });

@@ -122,18 +122,18 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   #tray{position:fixed;inset:auto 0 0;height:52dvh;padding:0 20px calc(24px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:112px;background:linear-gradient(var(--page),var(--page)) 0 24px no-repeat;transform:translateY(100%);will-change:transform} /* the script moves it, in step with the pond */
   /* .head draws the round corners, and the background above starts below them: Chrome paints black behind the corners of a rounded box that scrolls */
   #tray>[data-tab],.end button{animation:arrive .16s ease-out} /* runs each time a tab shows them */
-  #tray:not([data-tab=look]) [data-tab=look],#tray:not([data-tab=match]) [data-tab=match],#tray:not([data-tab=pond]) [data-tab=pond]{display:none}
+  #tray:not([data-tab=look]) [data-tab=look],#tray:not([data-tab=match]) [data-tab=match],#tray:not([data-tab=pond]) [data-tab=pond],#tray:not([data-tab=sound]) [data-tab=sound]{display:none}
   .head{display:block;position:sticky;top:0;z-index:1;margin:0 -20px;padding:0 20px 8px;border-radius:24px 24px 0 0;background:var(--page)}
   #grip{display:grid;place-items:center;width:100%;height:44px;padding:0;border:0;background:none;outline-offset:-6px;touch-action:none}
   #grip::before{content:"";width:56px;height:6px;border-radius:3px;background:var(--ink);opacity:.6}
-  #tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  #tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
   #tabs button{padding:0;background:none}
 }
 </style>
 <section id="tray" aria-label="Customise" data-tab="look">
   <div class="head">
     <button id="grip" aria-label="Close settings"></button>
-    <div id="tabs" role="group" aria-label="Settings"><button id="t-look" aria-pressed="true">Look</button><button id="t-match" aria-pressed="false">Match</button><button id="t-pond" aria-pressed="false">Pond</button></div>
+    <div id="tabs" role="group" aria-label="Settings"><button id="t-look" aria-pressed="true">Look</button><button id="t-match" aria-pressed="false">Match</button><button id="t-pond" aria-pressed="false">Pond</button><button id="t-sound" aria-pressed="false">Sound</button></div>
   </div>
   <p id="ruled" hidden>Dragon Gate sets the faded choices until you leave it.</p>
   <fieldset id="f-pond" data-tab="look"></fieldset>
@@ -146,7 +146,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
   <fieldset id="f-treats" data-tab="pond"></fieldset>
   <fieldset id="f-visitors" data-tab="pond"></fieldset>
   <fieldset id="f-goal" data-tab="match"></fieldset>
-  <fieldset id="f-buzz" data-tab="match"></fieldset>
+  <fieldset id="f-music" data-tab="sound"></fieldset>
+  <fieldset id="f-sfx" data-tab="sound"></fieldset>
+  <fieldset id="f-buzz" data-tab="sound"></fieldset>
   <div data-tab="pond"><label class="lab" for="speed">Ball speed</label><input type="range" id="speed" min="60" max="170" step="5"></div>
   <div data-tab="pond"><label class="lab" for="len">Koi length</label><input type="range" id="len" min="80" max="210" step="5"></div>
   <div class="end"><button id="mix" data-tab="look">Surprise me</button><button id="reset" data-tab="pond">Reset</button></div>
@@ -187,7 +189,7 @@ const KOI={
   dragon:{name:'Dragon',base:'#17866a',fin:'#ffc43a',scale:'rgba(255,226,130,.6)',dragon:true,spots:[['#0f6b57',.2,0,.14,.55],['#0f6b57',.6,0,.16,.5]]}
 };
 const BALLS={yuzu:{name:'Yuzu'},temari:{name:'Temari'},lotus:{name:'Lotus'},glass:{name:'Glass'}};
-const DEF={pond:'noon',ball:'yuzu',koi0:'kohaku',koi1:'showa',players:'1',level:'medium',pads:'2',treats:'on',visitors:'on',goal:'7',buzz:'on',speed:100,len:130,sound:true};
+const DEF={pond:'noon',ball:'yuzu',koi0:'kohaku',koi1:'showa',players:'1',level:'medium',pads:'2',treats:'on',visitors:'on',goal:'7',music:'on',sfx:'on',buzz:'on',speed:100,len:130,sound:true};
 const pick=o=>Object.entries(o).map(([v,x])=>[v,x.name]);
 const GROUPS={
   pond:['Pond',pick(PONDS),3,1], ball:['Ball',pick(BALLS),4,1],
@@ -198,6 +200,8 @@ const GROUPS={
   treats:['Pond treats',[['on','On'],['off','Off']],2],
   visitors:['Pond visitors',[['on','On'],['off','Off']],2],
   goal:['First to',[['5','5'],['7','7'],['11','11']],3],
+  music:['Music',[['on','On'],['off','Off']],2],
+  sfx:['Sound effects',[['on','On'],['off','Off']],2],
   buzz:['Vibration',[['on','On'],['off','Off']],2]
 };
 /* ---------- records: matches against the computer ---------- */
@@ -657,13 +661,13 @@ function frame(t){
   if(mode==='play'||(mode==='menu'&&!calm.matches)){acc+=dt;while(acc>=1/240){drift();step(1/240);acc-=1/240;if(mode==='over')break}}
   else if(mode==='over'&&!calm.matches){time+=dt;drift();fish.forEach(f=>{f.v*=.9;f.ph+=dt*4})}
   if(mode!=='pause'){for(const r of rings)r.t+=dt*1.25;rings=rings.filter(r=>r.t<1);for(const q of petals){q.t+=dt*.8;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.97;q.vy*=.97;q.a+=dt*2}petals=petals.filter(q=>q.t<1);for(const n of notes)n.t+=dt*.7;notes=notes.filter(n=>n.t<1)}
-  glide(dt);flutter(dt);draw();
+  glide(dt);flutter(dt);tune();draw();
 }
 
 /* ---------- sound ---------- */
 let ac=null,stream=null,hiss=null,resting=0; /* the running water, the noise that water sounds are made from, a timer */
 function blip(f0,f1,d,v){
-  if(!S.sound||!ac||mode==='menu')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+  if(!S.sound||S.sfx!=='on'||!ac||mode==='menu')return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
   o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
 }
 function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
@@ -682,17 +686,92 @@ function water(){
   }
   return all;
 }
-/* water flows during a match. Otherwise it fades out, and then the sound system rests to save battery */
+
+/* ---------- music: a quiet plucked string, written here note by note, with a key, scale and pace for each pond ---------- */
+/* root is the lowest note of the tune (60 is middle C), scale its five notes in semitones above that, pace in beats a minute */
+const SONGS={
+  noon:{root:62,scale:[0,2,4,7,9],pace:76,tune:0},
+  dusk:{root:57,scale:[0,2,3,7,8],pace:62,tune:1},
+  moon:{root:59,scale:[0,3,5,7,10],pace:54,tune:1},
+  frost:{root:67,scale:[0,2,4,7,9],pace:58,tune:2},
+  sakura:{root:60,scale:[0,2,5,7,9],pace:68,tune:2},
+  lantern:{root:62,scale:[0,2,3,7,9],pace:64,tune:0}
+};
+/* two bars to a line, a character for each half beat: a number is a step up the scale (5 is an octave), a dot lets the last note ring */
+const TUNES=[
+  ['2..45.4.2...1...','0..12.4.2.......','5..75.4.5...2...','4.2.1.2.0.......'],
+  ['0...2.3.2...1...','3..5..4.3.......','5...4.3.4...2...','3.2.1...0.......'],
+  ['4...5...7..54...','2...4..21.......','5.4.2...4...1...','2...1..00.......']
+];
+const FORM=[0,1,0,3,2,1,2,3,-1,-1],ROOTS=[[0,3],[1,3],[2,3],[3,0]]; /* the order of the lines, where -1 has no tune, and the bass for the two bars of each */
+let band=null,string=null,when=0,half=0,away=false; /* the music's volume, one plucked string, when the next half beat is due, how many have passed */
+/* a string: a burst of noise going round a loop that dulls it a little each time */
+function pluck(){
+  const sr=ac.sampleRate,n=Math.floor(sr*3),b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),N=Math.round(sr/220);let top=0,mean=0;
+  for(let i=0;i<N;i++)d[i]=chance()*2-1;
+  for(let k=0;k<5;k++)for(let i=0;i<N;i++)d[i]=(d[i]+d[(i+1)%N]+d[(i+2)%N])/3; /* a soft fingertip, not a pick */
+  for(let i=0;i<N;i++)mean+=d[i]/N;
+  for(let i=0;i<N;i++)d[i]-=mean;
+  for(let i=N+1;i<n;i++)d[i]=(d[i-N]+d[i-N-1])*.4985;
+  for(let i=0;i<n;i++)top=max(top,abs(d[i]));
+  for(let i=0;i<n;i++)d[i]*=(1-i/n)*min(1,i/(sr*.004))/(top||1);
+  b.pitch=sr/(N+.5);return b;
+}
+function players(){
+  string??=pluck();const all=ac.createGain(),echo=ac.createDelay(1),back=ac.createGain(),soft=ac.createBiquadFilter();
+  all.gain.value=0;echo.delayTime.value=.37;back.gain.value=.3;soft.type='lowpass';soft.frequency.value=1800;
+  all.connect(ac.destination);all.connect(echo);echo.connect(soft);soft.connect(back);back.connect(echo);back.connect(ac.destination);return all;
+}
+function note(step,octave,t,v){
+  const{root,scale}=SONGS[G.pond],key=root+12*(octave+Math.floor(step/5))+scale[step%5],s=ac.createBufferSource(),g=ac.createGain();
+  s.buffer=string;s.playbackRate.value=440*2**((key-69)/12)/string.pitch;g.gain.value=v;s.connect(g);g.connect(band);s.start(t);
+}
+/* a long, soft note under a line of the tune */
+function hum(step,t,d){
+  const{root,scale}=SONGS[G.pond],o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=440*2**((root-12+scale[step%5]-69)/12);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.045,t+d*.35);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(band);o.start(t);o.stop(t+d);
+}
+const singing=()=>S.sound&&S.music==='on'&&!away;
+/* writes the next few notes. Called every frame, a little ahead of time so that a slow frame isn't heard */
+function tune(){
+  if(!band||!singing())return;
+  const now=ac.currentTime;if(when<now)when=now+.08;
+  while(when<now+.4){
+    const song=SONGS[G.pond],beat=30/song.pace,at=half%16,line=FORM[Math.floor(half/16)%FORM.length],[a,b]=ROOTS[line<0?0:line],root=at<8?a:b;
+    const t=when+chance()*.012,mark=line<0?'.':TUNES[song.tune][line][at];
+    if(at%8===0){hum(root,when,beat*8.5);note(root,-1,t,.5)}
+    else if(at%8===3||at%8===5&&chance()<.7)note(root+(at%8===3?3:5),-1,t,.24);
+    if(mark!=='.'&&(at===0||chance()>.1)){
+      if(chance()<.12)note(+mark+1,0,t,.2); /* now and then a quick note slips in just before */
+      note(+mark,0,t+(chance()<.1?.09:0),at%4===0?.62:.46);
+    }else if(line<0&&at%8===6&&chance()<.6)note(5+Math.floor(chance()*4),0,t,.26);
+    when+=beat;half++;
+  }
+}
+
+/* ---------- what can be heard ---------- */
+function fade(all,v,slow){all.gain.cancelScheduledValues(ac.currentTime);all.gain.setTargetAtTime(v,ac.currentTime,slow)}
+/* water flows during a match, music plays all along. When neither does, the sound system rests to save battery */
 function flow(){
   clearTimeout(resting);if(!ac)return;
   try{
-    const on=S.sound&&mode==='play';hiss??=noise();if(on)stream??=water();
-    if(stream){stream.gain.cancelScheduledValues(ac.currentTime);stream.gain.setTargetAtTime(on?.15:0,ac.currentTime,on?.6:.12)}
-    if(!on)resting=setTimeout(()=>ac.suspend(),900);
-  }catch(e){} /* no water, but the game goes on */
+    const wet=S.sound&&S.sfx==='on'&&mode==='play',song=singing();hiss??=noise();if(wet)stream??=water();if(song)band??=players();
+    if(stream)fade(stream,wet?.15:0,wet?.6:.12);
+    if(band)fade(band,song?mode==='pause'?.13:.3:0,song?.5:.12);
+    if(!wet&&!song)resting=setTimeout(()=>ac.suspend(),900);
+  }catch(e){} /* no water or music, but the game goes on */
+}
+/* browsers allow sound only after a tap or a key press. It also shows that someone is here */
+const here=()=>{if(away||!ac||ac.state!=='running'){away=false;if(singing()){wake();flow()}}};
+addEventListener('pointerup',here);addEventListener('keydown',here);
+/* gone to another app, tab or window */
+function leave(gone){
+  away=gone;
+  if(document.hidden){for(const all of[stream,band])if(all){all.gain.cancelScheduledValues(0);all.gain.setValueAtTime(0,ac.currentTime)}clearTimeout(resting);ac?.suspend()} /* no time to fade out */
+  else if(ac){if(singing())wake();flow()}
 }
 function splash(pitch,v){
-  if(!S.sound||!ac||!hiss||mode!=='play')return;
+  if(!S.sound||S.sfx!=='on'||!ac||!hiss||mode!=='play')return;
   const t=ac.currentTime,s=ac.createBufferSource(),band=ac.createBiquadFilter(),g=ac.createGain();
   s.buffer=hiss;band.type='bandpass';band.Q.value=1.1;band.frequency.setValueAtTime(pitch,t);band.frequency.exponentialRampToValueAtTime(pitch*.4,t+.22);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.24);
@@ -779,10 +858,8 @@ const steer=e=>{
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>own.delete(e.pointerId));
 $('stage').addEventListener('pointermove',steer);$('stage').addEventListener('pointerdown',steer);
 $('tray').addEventListener('pointerdown',pause);$('tray').addEventListener('focusin',pause);
-addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden)return;
-  pause();if(stream){stream.gain.cancelScheduledValues(0);stream.gain.setValueAtTime(0,ac.currentTime)}ac?.suspend(); /* no time to fade out */
-});
+addEventListener('blur',()=>{pause();leave(true)});addEventListener('focus',()=>leave(false));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();leave(document.hidden)});
 
 /* ---------- options ---------- */
 for(const g in GROUPS){
@@ -830,12 +907,14 @@ $('tray').addEventListener('input',e=>{
   if(t.type==='radio'&&!unlocked(t.value)){
     sync();const[how,,far]=LOCKS[t.value];$('how-'+t.name).textContent=`${(PONDS[t.value]||KOI[t.value]).name}: ${how}.`+(far?' '+far():'');return;
   }
-  if(t.type==='radio')S[t.name]=t.value;else S[t.id]=+t.value;if(t.id==='speed')pace();save();t.type==='radio'?sync():0});
+  if(t.type==='radio')S[t.name]=t.value;else S[t.id]=+t.value;if(t.id==='speed')pace();
+  if(t.name==='music'||t.name==='sfx'){if(t.value==='on')S.sound=true;wake();flow()} /* switching one on ends a mute, or it would stay silent */
+  save();t.type==='radio'?sync():0});
 $('mix').onclick=()=>{for(const g of['pond','ball','koi0','koi1']){const o=GROUPS[g][1].filter(x=>x[0]!==S[g]&&unlocked(x[0]));S[g]=o[Math.floor(random()*o.length)][0]}save();sync()};
-$('reset').onclick=()=>{S={...DEF,sound:S.sound};G=S;pace();save();sync()};
+$('reset').onclick=()=>{S={...DEF,sound:S.sound,music:S.music,sfx:S.sfx};G=S;pace();save();sync()};
 
 /* ---------- settings panel on phones ---------- */
-const TABS=['look','match','pond'],opened=()=>document.body.classList.contains('panel');
+const TABS=['look','match','pond','sound'],opened=()=>document.body.classList.contains('panel');
 function setTab(name){
   sync();$('tray').dataset.tab=name;$('tray').scrollTop=0;
   for(const t of TABS)$('t-'+t).setAttribute('aria-pressed',t===name);

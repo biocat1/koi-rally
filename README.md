@@ -60,8 +60,9 @@ Space, P or Esc pauses and resumes. Space also starts a match. To go back to the
 ## Settings
 
 - **Look:** six ponds, four balls and ten koi. Each pond has its own scenery, such as petals, fireflies or snow
-- **Match:** one or two players, three difficulty levels, the winning score, and vibration on phones that have it
+- **Match:** one or two players, three difficulty levels, and the winning score
 - **Pond:** none, two or four lily pads, treats, visitors, ball speed and koi length
+- **Sound:** music, sound effects, and vibration on phones that have it. Each pond has its own music
 
 On an upright phone, tap **Customise** to slide the settings up. Tap the pond, or drag or flick the handle down, to close them.
 
@@ -83,6 +84,8 @@ Dragon Gate matches count towards your longest rally, but not towards your wins 
 | Dragon koi | Pass the Dragon Gate |
 | Sakura pond | Win 10 matches. Each Dragon Gate rival you beat counts once |
 | Lantern pond | Beat Sora, the third Dragon Gate rival |
+
+The round sound button in the pond mutes everything. **Reset** leaves your sound settings alone.
 
 ## Run it locally
 
