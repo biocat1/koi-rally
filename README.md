@@ -39,6 +39,6 @@ Space, P or Esc pauses and resumes. Space also starts a match.
 
 Download the repo and open `index.html`. There is nothing to install or build.
 
-The whole game is in that one file, using plain JavaScript and a canvas. The fonts come from Google Fonts, so without a connection it falls back to your system's fonts.
+The whole game is in that one file, using plain JavaScript and a canvas. Its fonts are in `fonts/`, so it works without a connection.
 
 To change how hard the computer plays, edit the `LEVEL` line in `index.html`. Each level lists its swim speed, its aiming error, and how much that error grows with each hit.
