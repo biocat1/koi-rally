@@ -146,8 +146,19 @@ test('Back leaves the gate before it leaves the app',()=>{
   const g=gate();tap(g,'play');assert.equal(g.window.koi.back(),true);assert.equal(g.mode,'pause');
   assert.equal(g.window.koi.back(),true);assert.equal(g.climb,null);assert.equal(g.window.koi.back(),false);
 });
-test('the Dragon Gate button is out of the way while an ordinary match is paused',()=>{
-  const g=load(F);assert.equal(g.el('gate').hidden,false);g.begin();g.pause();assert.equal(g.el('gate').hidden,true);
+test('an ordinary match can be left for the main screen, paused or finished, and Dragon Gate is there',()=>{
+  for(const players of['1','2'])for(const how of['paused','finished']){
+    const g=start({players,treats:'on',visitors:'on'}),shows=()=>[g.el('gate').hidden,g.el('gate').textContent];
+    how==='paused'?(point(g,0),g.pause()):match(g,0);
+    assert.deepEqual(shows(),[false,'Leave'],how);tap(g,'gate');
+    assert.equal(g.mode,'menu');assert.equal(g.climb,null);assert.equal(g.el('title').textContent,'Koi Rally');assert.equal(g.el('play').textContent,'Play');
+    assert.equal(g.el('again').hidden,true);assert.equal(g.el('recap').hidden,true);assert.deepEqual(g.score,[0,0]);assert.deepEqual(shows(),[false,'Dragon Gate']);
+    tap(g,'gate');assert.equal(g.el('title').textContent,'Mochi');
+  }
+});
+test('leaving a match keeps your streak and your longest rally',()=>{
+  const g=start({}, {records:{streak:3,best:3}});place(g,g.ball,{x:100,y:310,vx:-300,hits:11});g.fish[0].y=310;run(g,.3);point(g,1);g.pause();tap(g,'gate');
+  assert.equal(kept(g).streak,3);assert.equal(kept(g).rally,12);
 });
 test('a phone turned on its side keeps the climb going',()=>{
   const g=gate({phone:true,width:412,height:915});tap(g,'play');g.resize({width:915,height:412,phone:false});assert.equal(g.G.koi1,'tancho');assert.ok(g.climb);

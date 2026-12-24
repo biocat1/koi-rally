@@ -714,11 +714,11 @@ function show(m,title){
   closePanel();mode=m;const on=m==='play';$('over').hidden=on;$('pause').hidden=!on;$('stage').classList.toggle('on',on);
   if(title)$('title').textContent=title;
   $('play').textContent=m==='pause'?'Resume':m!=='over'?'Play':!climb?'Play again':!climb.won?'Try again':climb.at<4?'Next rival':'Done';
-  $('gate').textContent=climb?'Leave':'Dragon Gate';$('gate').hidden=m==='pause'&&!climb;$('again').hidden=m!=='pause';$('recap').hidden=!(m==='over'&&solo||m==='menu'&&climb);
+  $('gate').textContent=climb||m!=='menu'?'Leave':'Dragon Gate';$('again').hidden=m!=='pause';$('recap').hidden=!(m==='over'&&solo||m==='menu'&&climb);
   $('k0').hidden=m!=='menu';$('k1').hidden=m!=='menu'||G.players==='1';held={};
   flow();window.koiApp?.playing?.(on); /* the app keeps the screen on during a match */
 }
-/* Dragon Gate: meet a rival, or null to leave */
+/* Dragon Gate: meet a rival, or null for the main screen */
 function meet(at){
   climb=at===null?null:{at,won:false};sync();score=[0,0];newPond();petals=[];serve(1);
   if(climb)$('recap').textContent=`Rival ${at+1} of 5\n${RIVALS[at].about}`;
@@ -752,7 +752,7 @@ function finish(w){
   if(solo)$('recap').textContent=`Longest rally: ${longest} hit${longest===1?'':'s'}`+(longest>toBeat?'. New best!':'')+news();
   show('over',title);$('live').textContent=$('title').textContent+' '+score.join(' to ')+(solo?'. '+$('recap').textContent:'');
 }
-$('play').onclick=go;$('gate').onclick=()=>meet(climb?null:REC.at); /* a climb goes on where you left it */
+$('play').onclick=go;$('gate').onclick=()=>meet(climb||mode!=='menu'?null:REC.at); /* reads Leave, back to the main screen, unless you are there. A climb goes on where you left it */
 $('again').onclick=begin;$('pause').onclick=pause;
 $('snd').onclick=e=>{S.sound=!S.sound;wake();flow();save();sync();if(e.detail)$('snd').blur()}; /* after a click or tap, give Space back to the game */
 

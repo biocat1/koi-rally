@@ -55,7 +55,7 @@ Five rivals, each with its own pond and style, and each harder than the last. Ma
 
 On an upright phone the pond turns on its side: the left koi moves to the bottom and the right koi to the top. A / D and ← / → work as well.
 
-Space, P or Esc pauses and resumes. Space also starts a match.
+Space, P or Esc pauses and resumes. Space also starts a match. To go back to the main screen, pause and choose **Leave**.
 
 ## Settings
 
